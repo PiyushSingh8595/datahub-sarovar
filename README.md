@@ -1,3 +1,34 @@
+# DataHub with Sarovar
+
+This repository holds the source code of two projects that run together:
+
+- **DataHub**, with Lakehouse Operations pages that show Sarovar's data
+- **Sarovar**, in [`sarovar/`](sarovar)
+
+To build both and start them, install JDK 25, Python 3.11 or 3.12 and Git, and set `JAVA_HOME` to the JDK's folder. Then
+clone this repository with these options, which Windows needs:
+
+```shell
+git clone -c core.longpaths=true -c core.autocrlf=false <repository>
+```
+
+Copy `sarovar/config.example.yaml` to `sarovar/config.local.yaml` and fill in the addresses, user names and table names
+of your own servers. Git ignores that copy, so they stay on your computer. Then run the start script in the clone:
+
+```shell
+python scripts/lakehouse/stack.py
+```
+
+Then open `http://localhost:9002/lakehouse` and sign in as `datahub` with the password `Uidai@12345`.
+
+It uses no Docker images. [Lakehouse Operations](docs/architecture/lakehouse-operations.md#run-datahub-with-sarovar-on-one-computer)
+has the requirements and settings.
+
+The DataHub part is based on [DataHub](https://github.com/datahub-project/datahub) and keeps its [Apache License 2.0](LICENSE).
+Its own introduction follows.
+
+---
+
 <p align="center">
   <a href="https://datahub.com/?utm_source=github&utm_medium=readme&utm_campaign=github_readme&utm_content=header-logo">
     <img alt="DataHub" src="https://raw.githubusercontent.com/datahub-project/static-assets/main/imgs/datahub-logo-color-mark.svg" height="150" />

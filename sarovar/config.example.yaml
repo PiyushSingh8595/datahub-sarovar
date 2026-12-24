@@ -1,0 +1,61 @@
+# ============================================================================
+# Sarovar configuration — EXAMPLE TEMPLATE
+# ----------------------------------------------------------------------------
+# Copy this file to config.local.yaml (local dev) or mount it as a Kubernetes
+# Secret at config/config.yaml (staging/prod) and fill in real values.
+#
+# NEVER commit real credentials to git. config.local.yaml is git-ignored.
+#
+# Precedence for every value: environment variable > this file > code default.
+# Secret values (passwords, client secrets) have NO code default — they MUST
+# be provided here or via env vars.
+# ============================================================================
+
+mysql:
+  host: "mysql.example.com"          # env: SAROVAR_MYSQL_HOST
+  port: 3306                    # env: SAROVAR_MYSQL_PORT
+  user: "sarovar"                  # env: SAROVAR_MYSQL_USER
+  password: ""  # env: SAROVAR_MYSQL_PASSWORD
+  database: "sarovar"           # env: SAROVAR_MYSQL_DB
+
+clickhouse_write:               # used by the Airflow DAG / writer scripts
+  host: "clickhouse.example.com"          # env: CLICKHOUSE_WRITE_HOST
+  port: 8123                    # env: CLICKHOUSE_WRITE_PORT
+  username: "default"           # env: CLICKHOUSE_WRITE_USER
+  password: ""  # env: CLICKHOUSE_WRITE_PASSWORD
+
+clickhouse_read:                # used by the backend (proxy, often no auth)
+  host: "clickhouse.example.com"           # env: CLICKHOUSE_READ_HOST
+  port: 8124                    # env: CLICKHOUSE_READ_PORT
+  username: ""                  # env: CLICKHOUSE_READ_USER
+  password: ""                  # env: CLICKHOUSE_READ_PASSWORD
+
+trino:
+  host: "trino.example.com"          # env: SAROVAR_TRINO_HOST
+  port: 8080                    # env: SAROVAR_TRINO_PORT
+  user: "sarovar"        # env: SAROVAR_TRINO_USER
+
+sso:
+  authority: "https://sso.example.com/oauth2"       # env: SAROVAR_SSO_AUTHORITY
+  issuer: ""                                         # env: SAROVAR_SSO_ISSUER, if its tokens name another one than authority
+  client_id: ""                           # env: SAROVAR_SSO_CLIENT_ID
+  client_secret: ""                   # env: SAROVAR_SSO_CLIENT_SECRET
+  redirect_uri: "http://localhost:3000/callback"     # env: SAROVAR_SSO_REDIRECT
+  post_logout_uri: "http://localhost:3000/login"     # env: SAROVAR_SSO_LOGOUT
+  dev_mode: "false"                                  # env: SAROVAR_SSO_DEV_MODE
+  # Fallback RBAC when Trino is unreachable.
+  # Comma-separated "adid:role" pairs. Roles: admin, editor, viewer.
+  # env: SAROVAR_FALLBACK_USERS
+  fallback_users: ""
+
+glm:
+  base_url: "http://ai.example.com:8000/v1"    # env: SAROVAR_GLM_BASE_URL
+  model: "glm-5.2-fp8"                               # env: SAROVAR_GLM_MODEL
+
+tables:                         # full names of the Iceberg tables that Sarovar uses itself
+  health: "iceberg.sarovar.table_health_metrics"     # env: SAROVAR_HEALTH_TABLE
+  audit: "iceberg.sarovar.sarovar_audit_log"         # env: SAROVAR_AUDIT_TABLE
+  users: "iceberg.sarovar.sarovar_users"             # env: SAROVAR_USERS_TABLE
+
+# Tables with compaction, used while the settings database has none
+compaction_tables: []

@@ -57,7 +57,7 @@ const Bar = styled.div<{$width:number}>`
     }
 `;
 
-const evidenceLabels = {rules:'Rule evaluation',dimensions:'Score breakdown',insights:'Active insights',transitions:'Status transitions · 7 days',
+const evidenceLabels = {rules:'Rule evaluation',dimensions:'Score breakdown',insights:'Active insights',transitions:'File layout verdict · 7 days',
     slowest:'Ten slowest queries',highestMemory:'Ten highest-memory queries'};
 const detailTitles: Partial<Record<View,string>> = {queries:'Recent queries',policies:'Change history',maintenance:'Maintenance history'};
 const links: Partial<Record<Metric,Page>> = {insights:'insights',incidents:'tables',bytes:'storage',estimatedSmallFiles:'tables'};
@@ -94,10 +94,14 @@ function Chart({id,rows,request}:{id:keyof typeof charts;rows:Row[];request:Read
         const filters = {...request.filters};
         if (id==='distribution' && statuses.includes(label)) filters.status = label;
         if (id==='domains') filters.domain=label;
+        if (id==='catalogs') filters.catalog=label;
+        if (id==='findings') filters.search=label;
         const value = row[metric];
+        // A page has one search text, so a finding can't be combined with the one in use.
+        const linked = row.urn || !(request.urn || (id==='findings' && request.filters.search));
         const link = row.urn ? getEntityPath(EntityType.Dataset,row.urn,registry,false,false,EntityTabPath.OPERATIONS,{operation:isTab(page)?page:'health'}) : target(page,filters);
         return <div key={label}>
-            <Heading>{request.urn && !row.urn ? <Muted>{label}</Muted> : <Link to={link}>{label}</Link>}<strong>{formatMetric(metric,value)}</strong></Heading>
+            <Heading>{linked ? <Link to={link}>{label}</Link> : <Muted>{label}</Muted>}<strong>{formatMetric(metric,value)}</strong></Heading>
             {typeof value==='number' && <Bar $width={Math.max(0,value/max*100)}/>}
         </div>;
     })}</Panel>;

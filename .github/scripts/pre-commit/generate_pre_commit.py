@@ -300,7 +300,7 @@ class HookGenerator:
         return {
             "id": f"{project.project_id}-{project.taskName}",
             "name": f"{project.taskName}",
-            "entry": f"./gradlew {project.gradle_path}:{project.taskName} -x generateGitPropertiesGlobal",
+            "entry": f"bash ./gradlew {project.gradle_path}:{project.taskName} -x generateGitPropertiesGlobal",
             "language": "system",
             "files": project.filePattern,
             "pass_filenames": False,

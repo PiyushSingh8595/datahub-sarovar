@@ -225,9 +225,9 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
                     // Keep these in a subdirectory of assets/. ContentHashedAssetCacheFilter treats a
                     // single filename directly under /assets/ as a Vite content hash and caches it for
                     // a year. These URLs are stable and must stay revalidatable.
-                    { src: path.resolve(__dirname, 'src/images/*'), dest: 'assets/platforms' },
+                    { src: 'src/images/*', dest: 'assets/platforms' },
                     // Also keep the theme json files in the build directory
-                    { src: path.resolve(__dirname, 'src/conf/theme/*.json'), dest: 'assets/conf/theme' },
+                    { src: 'src/conf/theme/*.json', dest: 'assets/conf/theme' },
                 ],
             }),
             viteStaticCopy({
@@ -259,12 +259,14 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
                 ],
                 structured: true,
             }),
-            codecovVitePlugin({
-                enableBundleAnalysis: true,
-                bundleName: 'datahub-react-web',
-                uploadToken: process.env.CODECOV_TOKEN,
-                gitService: 'github',
-            }),
+            // Sends bundle statistics and telemetry to Codecov, so only GitHub Actions builds use it.
+            !!process.env.GITHUB_ACTIONS &&
+                codecovVitePlugin({
+                    enableBundleAnalysis: true,
+                    bundleName: 'datahub-react-web',
+                    uploadToken: process.env.CODECOV_TOKEN,
+                    gitService: 'github',
+                }),
             stripDotSlashFromAssets(),
             eagerBudgetReport(),
             authShellPreloadPlugin(),
@@ -375,9 +377,9 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
                     replacement: 'lodash-es/$1.js',
                 },
                 // Root Directories
-                { find: '@src', replacement: path.resolve(__dirname, '/src') },
-                { find: '@app', replacement: path.resolve(__dirname, '/src/app') },
-                { find: '@conf', replacement: path.resolve(__dirname, '/src/conf') },
+                { find: '@src', replacement: path.resolve(__dirname, 'src') },
+                { find: '@app', replacement: path.resolve(__dirname, 'src/app') },
+                { find: '@conf', replacement: path.resolve(__dirname, 'src/conf') },
                 { find: '@components', replacement: path.resolve(__dirname, 'src/alchemy-components') },
                 { find: '@graphql', replacement: path.resolve(__dirname, 'src/graphql') },
                 { find: '@graphql-mock', replacement: path.resolve(__dirname, 'src/graphql-mock') },

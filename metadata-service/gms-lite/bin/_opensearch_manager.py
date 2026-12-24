@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import errno
-import fcntl
 import hashlib
 import json
 import os
@@ -234,6 +233,9 @@ class SharedOpenSearchManager:
 
     @contextmanager
     def _lock(self) -> Iterator[None]:
+        # Windows has no fcntl but still imports this module, for a private node.
+        import fcntl
+
         self.shared_dir.mkdir(parents=True, exist_ok=True)
         # Never unlink this file: waiters must continue locking the same inode.
         with (self.shared_dir / "startup.lock").open("a") as lock:

@@ -1,5 +1,6 @@
 // Shared build for the pyproject-based Python packages under packages/
-// (datahub-core-mcp-tools, datahub-ai-service). Each package sets, before applying this file:
+// (datahub-core-mcp-tools, datahub-ai-service, datahub-lakehouse-adapter). Each package sets, before
+// applying this file:
 //   local_dependency_dirs:  directories installed editable ahead of the package
 //   local_dependency_tasks: tasks those directories need first (e.g. codegen)
 // Tasks: install, installDev, lint, lintFix, testQuick, testFull.

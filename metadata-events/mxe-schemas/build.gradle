@@ -27,8 +27,11 @@ task renameNamespace(type: Sync, dependsOn: [generateAvroSchema, copyStandaloneE
   into file("src/renamed/avro")
 
   doLast {
-    execOps.exec {
-      commandLine 'bash', './rename-namespace.sh'
+    // com.linkedin.* becomes com.linkedin.pegasus2avro.*, and com.linkedin.avro2pegasus.* becomes com.linkedin.*
+    destinationDir.eachFileRecurse(groovy.io.FileType.FILES) { file ->
+      file.setText(file.getText('UTF-8')
+        .replaceAll(/com\.linkedin\.(?!avro2pegasus)/, 'com.linkedin.pegasus2avro.')
+        .replaceAll(/com\.linkedin\.avro2pegasus\./, 'com.linkedin.'), 'UTF-8')
     }
   }
 }

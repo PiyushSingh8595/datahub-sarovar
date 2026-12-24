@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=78.1.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "datahub-lakehouse-adapter"
+dynamic = ["version"]
+description = "Serves Sarovar's lakehouse health data to DataHub's Lakehouse Operations pages"
+requires-python = ">=3.11"
+readme = "README.md"
+license = "Apache-2.0"
+dependencies = [
+    "cryptography>=42.0.0",
+    "fastapi>=0.115.0,<1",
+    "requests>=2.32.4,<3",
+    "tzdata>=2024.1",
+    "uvicorn>=0.30.0,<1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx>=0.27.0,<1",
+    "mypy==1.17.1",
+    "pytest>=8.3.4,<10",
+    "pytest-cov>=6.0.0,<8",
+    "ruff==0.15.22",
+    "types-requests>=2.28.0,<3",
+]
+
+[tool.setuptools.dynamic]
+version = { attr = "datahub_lakehouse_adapter.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"datahub_lakehouse_adapter" = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "--import-mode=importlib"
+markers = ["integration: needs a running DataHub"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+exclude = ["venv", "build", "dist"]
+
+[tool.ruff.lint]
+extend-select = ["B", "E", "F", "I", "RUF100"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["datahub_lakehouse_adapter"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+follow_imports = "silent"
+check_untyped_defs = true
+exclude = ["venv", "build", "dist"]

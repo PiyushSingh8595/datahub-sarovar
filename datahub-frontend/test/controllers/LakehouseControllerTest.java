@@ -106,6 +106,26 @@ class LakehouseControllerTest {
   }
 
   @Test
+  void tellsAnOutageFromADenial() {
+    for (Map.Entry<Integer, Integer> code :
+        Map.of(401, 401, 403, 403, 429, 502, 502, 502).entrySet()) {
+      HttpClient client = mock(HttpClient.class);
+      var answer = adapterResponse(code.getKey(), Json.newObject());
+      when(client.sendAsync(
+              any(HttpRequest.class),
+              org.mockito.ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))
+          .thenReturn(answer);
+      assertEquals(
+          code.getValue(),
+          controllerWithAdapter(client)
+              .execute("users", userRequest())
+              .toCompletableFuture()
+              .join()
+              .status());
+    }
+  }
+
+  @Test
   void delegatesTheSessionBearerAndRejectsAnUnexpectedResponseDataset() {
     HttpClient client = mock(HttpClient.class);
     LakehouseController controller = controllerWithAdapter(client);

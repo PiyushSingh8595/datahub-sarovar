@@ -11,7 +11,7 @@ instance. How to run the suite: `[README.md](README.md)`.
 | `tests/unit/`          | CPU pytest (no stack). `./gradlew :smoke-test:stackFreePytest`.               |
 | `tests/zdu/`           | ZDU live E2E pytest (`test_zdu_upgrade.py`) and docs. Not in docker pytest.   |
 | `tests/zdu/framework/` | ZDU upgrade framework. Daily workflow: `python -m tests.zdu.framework`.       |
-| `tests/oauth/`         | OAuth IdP smoke. `.github/workflows/oauth-smoke.yml`. Not in docker pytest.   |
+| `tests/oauth/`         | OAuth IdP smoke. Not in docker pytest.                                        |
 | `utilities/`           | Shared helpers, not tests.                                                    |
 
 Do not put `test_*.py` next to helpers in `utilities/`. GMS fixtures live in `tests/e2e/conftest.py` only.

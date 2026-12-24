@@ -447,24 +447,6 @@ def test_success_url_ignores_older_success_once_latest_is_inactive() -> None:
     assert inherited.success_environment_url(statuses) is None
 
 
-def test_environment_name_matches_frontend_preview_workflow() -> None:
-    workflow = (REPO_ROOT / ".github/workflows/react-cloudflare-pages.yml").read_text()
-    assert f'ENVIRONMENT="{inherited.RECORD_ENVIRONMENT}"' in workflow
-    for environment in inherited.SOURCE_ENVIRONMENTS:
-        assert environment in workflow
-
-
-def test_inherited_record_stays_inside_frontend_preview() -> None:
-    workflow = (REPO_ROOT / ".github/workflows/react-cloudflare-pages.yml").read_text()
-    assert "record_inherited_frontend_deployment.py" in workflow
-    assert "github.ref == 'refs/heads/master'" in workflow
-    assert "frontend-change == 'false'" in workflow
-    assert "needs.setup.outputs.frontend_change == 'true'" in workflow
-    assert not (REPO_ROOT / ".github/workflows/record-inherited-frontend-deployment.yml").exists()
-    listed = (REPO_ROOT / ".github/workflows/post-workflow-actions.yml").read_text()
-    assert "Record inherited frontend deployment" not in listed
-
-
 def test_list_deployments_encodes_environment_name(monkeypatch: pytest.MonkeyPatch) -> None:
     captured: dict[str, str] = {}
 

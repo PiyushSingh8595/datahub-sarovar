@@ -26,7 +26,7 @@ repos:
 
       - id: datahub-web-react-mdPrettierWriteChanged
         name: mdPrettierWriteChanged
-        entry: ./gradlew :datahub-web-react:mdPrettierWriteChanged -x generateGitPropertiesGlobal
+        entry: bash ./gradlew :datahub-web-react:mdPrettierWriteChanged -x generateGitPropertiesGlobal
         language: system
         files: ^.*\.md$
         pass_filenames: false
@@ -35,7 +35,8 @@ repos:
 
       - id: datahub-web-react-githubActionsPrettierWriteChanged
         name: githubActionsPrettierWriteChanged
-        entry: ./gradlew :datahub-web-react:githubActionsPrettierWriteChanged -x generateGitPropertiesGlobal
+        entry: bash ./gradlew :datahub-web-react:githubActionsPrettierWriteChanged
+          -x generateGitPropertiesGlobal
         language: system
         files: ^\.github/.*\.(yml|yaml)$
         pass_filenames: false
@@ -44,7 +45,7 @@ repos:
 
       - id: datahub-web-react-graphqlPrettierWriteChanged
         name: graphqlPrettierWriteChanged
-        entry: ./gradlew :datahub-web-react:graphqlPrettierWriteChanged -x generateGitPropertiesGlobal
+        entry: bash ./gradlew :datahub-web-react:graphqlPrettierWriteChanged -x generateGitPropertiesGlobal
         language: system
         files: ^datahub-graphql-core/src/main/resources/.*\.graphql$
         pass_filenames: false
@@ -64,7 +65,9 @@ repos:
 
       - id: gms-lite-python
         name: GMS-lite Python lint and format
-        entry: ./gradlew :metadata-service:gms-lite:lintFix -x generateGitPropertiesGlobal
+        entry: bash -c 'cd metadata-service/gms-lite && bash ../../.github/scripts/pre-commit/run_ruff.sh
+          check --fix . && bash ../../.github/scripts/pre-commit/run_ruff.sh format
+          .'
         language: system
         files: ^metadata-service/gms-lite/.*\.(py|toml)$
         pass_filenames: false
@@ -82,7 +85,7 @@ repos:
 
       - id: update-lineage-file
         name: update-lineage-file
-        entry: ./gradlew :metadata-ingestion:lineageGen -x generateGitPropertiesGlobal
+        entry: bash ./gradlew :metadata-ingestion:lineageGen -x generateGitPropertiesGlobal
         language: system
         files: ^(metadata-ingestion-modules/.*|metadata-models/.*)$
         pass_filenames: false
@@ -103,6 +106,7 @@ repos:
         entry: bash .github/scripts/check_quickstart_compose.sh
         language: system
         files: ^(docker|env)/.*$
+        exclude: ^env/extensions/
         pass_filenames: false
         stages:
           - pre-commit
@@ -142,7 +146,7 @@ repos:
 
       - id: playwright-e2e-lint-and-format
         name: Playwright E2E ESLint Fix + Prettier Format
-        entry: ./gradlew :e2e-test:ui:playwright:lintFix :e2e-test:ui:playwright:prettierWrite
+        entry: bash ./gradlew :e2e-test:ui:playwright:lintFix :e2e-test:ui:playwright:prettierWrite
           -x generateGitPropertiesGlobal
         language: system
         files: ^e2e-test/ui/playwright/.*\.ts$
@@ -152,7 +156,7 @@ repos:
 
       - id: docs-website-prettier
         name: docs-website Prettier
-        entry: ./gradlew :docs-website:yarnLintFix -x generateGitPropertiesGlobal
+        entry: bash ./gradlew :docs-website:yarnLintFix -x generateGitPropertiesGlobal
         language: system
         files: ^docs-website/(generateDocsDir\.ts|sidebars\.js|src/pages/index\.js)$
         pass_filenames: false

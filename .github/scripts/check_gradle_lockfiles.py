@@ -8,6 +8,11 @@ and checks if they differ from the committed versions.
 import subprocess
 import sys
 
+GRADLEW = "./gradlew"
+if sys.platform == "win32":
+    GRADLEW = ".\\gradlew.bat"
+    sys.stdout.reconfigure(encoding="utf-8")  # for the symbols in the messages
+
 
 def run_command(cmd: list[str], check: bool = True) -> subprocess.CompletedProcess:
     """Run a shell command and return the result."""
@@ -58,7 +63,7 @@ def regenerate_lockfiles() -> tuple[bool, str]:
 
     try:
         result = run_command(
-            ["./gradlew", "resolveAndLockAll", "--write-locks", "-x", "generateGitPropertiesGlobal"],
+            [GRADLEW, "resolveAndLockAll", "--write-locks", "-x", "generateGitPropertiesGlobal"],
             check=False
         )
 

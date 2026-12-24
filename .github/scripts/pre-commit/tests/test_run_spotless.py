@@ -74,7 +74,7 @@ def test_main_batches_matching_root_projects(tmp_path, monkeypatch):
     assert calls == [
         (
             [
-                str(tmp_path / "gradlew"),
+                str(tmp_path / run_spotless.GRADLEW),
                 ":metadata-io:spotlessApply",
                 ":metadata-service:war:spotlessApply",
                 "-x",

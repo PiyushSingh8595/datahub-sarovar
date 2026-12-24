@@ -146,6 +146,7 @@ function list_markdown_files(): string[] {
     // Ignore third-party dependencies and library documentation.
     /^node_modules\//,
     /^vendor\//,
+    /^sarovar\//,
     // Don't want hosted docs for these.
     /^contrib\//,
     // Keep main docs for kubernetes, but skip the inner docs.

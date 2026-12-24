@@ -44,7 +44,7 @@ export default function DatasetOperations() {
     if (!canonical || !dataset || dataset.urn !== urn) return <Muted>{t('lakehouse.mapping','No unique Iceberg mapping is available.')}</Muted>;
     const lineage = data?.entity;
     const unknown = t('lakehouse.unavailable','Unavailable');
-    const owners = entityData?.ownership?.owners.map(({owner})=>registry.getDisplayName(owner.type,owner)).join(', ');
+    const owners = entityData?.ownership?.owners?.map(({owner})=>registry.getDisplayName(owner.type,owner)).join(', ');
     const context = [
         dataset.env,owners || unknown,entityData?.domain?.domain?.properties?.name || unknown,
     ].join(' · ');

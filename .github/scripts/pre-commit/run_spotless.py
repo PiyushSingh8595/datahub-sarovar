@@ -2,7 +2,10 @@
 
 import argparse
 import subprocess
+import sys
 from pathlib import Path
+
+GRADLEW = "gradlew.bat" if sys.platform == "win32" else "gradlew"
 
 
 def _matching_projects(projects: list[str], filenames: list[str]) -> list[str]:
@@ -34,7 +37,7 @@ def main() -> int:
         for project in matching_projects
     ]
     return subprocess.call(
-        [str(root / "gradlew"), *tasks, "-x", "generateGitPropertiesGlobal"],
+        [str(root / GRADLEW), *tasks, "-x", "generateGitPropertiesGlobal"],
         cwd=root,
     )
 

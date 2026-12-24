@@ -6,7 +6,7 @@ const labels = {
     stable: 'Stable', incomplete: 'Unknown or incomplete', averageScore: 'Average health score', insights: 'Active insights',
     incidents: 'Open incidents', collected: 'Last successful collection', estimatedSmallFiles: 'Estimated small files',
     verdict: 'File layout verdict', status: 'Unified status', score: 'Health score', previous: 'Previous health',
-    message: 'Health message', insightIds: 'Active insight IDs', completeness: 'Measurement completeness',
+    message: 'Health message', insightIds: 'Collector insights', completeness: 'Measurement completeness',
     evaluated: 'Last evaluated', policyVersion: 'Applied policy version', cap: 'Critical score cap explanation',
     files: 'Data files', bytes: 'Data size', averageBytes: 'Average file size', minBytes: 'Smallest file',
     maxBytes: 'Largest file', smallFiles: 'Small files', smallPercent: 'Small files (%)', targetBytes: 'Target file size',
@@ -30,6 +30,8 @@ const labels = {
     recommendation: 'Recommendation', updated: 'Updated', updatedBy: 'Updated by', change: 'Change', version: 'Version',
     rule: 'Rule', description: 'Description', result: 'Result', suppressed: 'Suppressed by H-rule', dimension: 'Dimension',
     penalty: 'Penalty', weight: 'Weight', observed: 'Observed', label: 'Group', count: 'Count', domain: 'Domain',
+    freshnessMs: 'Time since last commit', state: 'State', averageQueueMs: 'Average queue wait', executionMs: 'Execution time',
+    wallMs: 'Total wall time', averageCpuMs: 'Average CPU per query', averageMemoryBytes: 'Average memory',
 };
 
 export type Metric = keyof typeof labels;
@@ -37,7 +39,7 @@ export type Row = Partial<Record<Metric, string | number | boolean | null>> & {u
 export const metricNames = labels;
 
 const layout: Metric[] = ['files','bytes','averageBytes','minBytes','maxBytes','smallFiles','smallPercent','targetBytes','partitions','skew','maxFiles'];
-const snapshot: Metric[] = ['snapshots','created','frequency','oldestMs','batchThreshold','streamThreshold','status'];
+const snapshot: Metric[] = ['snapshots','created','frequency','oldestMs','freshnessMs','batchThreshold','streamThreshold','status'];
 const manifest: Metric[] = ['manifests','manifestBytes','entries','averageEntries','warningLimit','criticalLimit','status'];
 const storage: Metric[] = ['liveBytes','deleteFiles','equalityDeletes','positionDeletes','deleteBytes','deletePercent','logBytes','statistics','estimatedOrphans'];
 const resource: Metric[] = ['queries','failed','failurePercent','cpuMs','memoryBytes','durationMs'];
@@ -48,15 +50,15 @@ export const summaries: Partial<Record<View, Metric[]>> = {
     overview: ['monitored','healthy','warning','critical','recovering','stable','incomplete','averageScore','bytes','files','estimatedSmallFiles','insights','incidents','collected'],
     health: ['verdict','status','score','previous','message','insightIds','completeness','evaluated','policyVersion','cap','uuid','catalog','schema','criticality'],
     files: layout, snapshots: snapshot, manifests: manifest, storage,
-    queries: ['queries','succeeded','failed','failurePercent','peakHourly','p50Ms','p90Ms','p99Ms','durationMs','cpuMs','memoryBytes','inputBytes','outputBytes','inputRows','outputRows','queueMs','analysisMs','planningMs'],
+    queries: ['queries','succeeded','failed','failurePercent','peakHourly','p50Ms','p90Ms','p99Ms','durationMs','cpuMs','memoryBytes','inputBytes','outputBytes','inputRows','outputRows','queueMs','analysisMs','planningMs','executionMs','averageQueueMs','wallMs'],
     maintenance: ['configured','eligible','lastSuccess','recommendation'],
 };
 
 export const columns: Partial<Record<View, Metric[]>> = {
-    tables: ['dataset','status','score','verdict','bytes','files','smallPercent','evaluated','message'],
+    tables: ['dataset','status','score','verdict','bytes','files','averageBytes','smallFiles','smallPercent','snapshots','manifests','configured','evaluated','message'],
     partitions: ['dataset','partition','partitionHealth','files','bytes','averageBytes','minBytes','maxBytes','smallPercent','skew','insightIds'],
     snapshots: ['dataset',...snapshot], manifests: ['dataset',...manifest], storage: ['dataset',...storage],
-    queries: query, users: ['user',...resource], insights: insight,
+    queries: ['queryId','state',...query.slice(1)], users: ['user',...resource,'averageCpuMs','averageMemoryBytes'], insights: insight,
     maintenance: ['dataset','operation','requested','jobStatus','configured','eligible','lastSuccess','before','after','recommendation'],
     policies: ['updated','updatedBy','version','change'],
 };
@@ -65,7 +67,7 @@ export const evidenceColumns = {
     rules: ['rule','description','threshold','measured','result','suppressed','explanation'],
     dimensions: ['dimension','weight','penalty','explanation'],
     insights: insight,
-    transitions: ['observed','previous','status','score'],
+    transitions: ['observed','previous','verdict'],
     slowest: query, highestMemory: query,
 } satisfies Record<string, Metric[]>;
 
@@ -81,7 +83,8 @@ export const charts = {
     sources: ['Query sources','queries','queries'], hosts: ['Hosts','queries','queries'],
     topUsers: ['Top users by volume','queries','users'], cpu: ['Top users by CPU','cpuMs','users'],
     memory: ['Top users by peak memory','memoryBytes','users'], userTrend: ['User activity','queries','users'],
-    clients: ['Client applications','queries','users'],
+    clients: ['Client applications','queries','users'], catalogs: ['Tables by catalog','count','tables'],
+    findings: ['Findings by type','count','insights'], failures: ['Failed queries by day','failed','queries'],
 } satisfies Record<string, [string,Metric,Page]>;
 
 export const hints: Partial<Record<Metric,string>> = {

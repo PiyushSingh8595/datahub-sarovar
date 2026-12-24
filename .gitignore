@@ -187,3 +187,7 @@ metadata-ingestion/tests/integration/oracle/.tls/
 # Generated per-page markdown mirror for AI tools (emitted by
 # docs-website/generateDocsDir.ts, served at /docs/<slug>.md)
 docs-website/static/docs/
+
+# The Lakehouse adapter's certificate and key, created in the folder it is started from
+/tls/
+adapter.key

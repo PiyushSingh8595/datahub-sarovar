@@ -1,0 +1,5 @@
+# Config files with real addresses and passwords
+/config.local.yaml
+/config.yaml
+/config/
+__pycache__/

@@ -17,9 +17,9 @@ const rules = [
     ['H4','Average file size at least 384 MB'],['U1','Over 75% small files'],['U2','Average file size below 128 MB'],
 ];
 const insights = [
-    ['IN-01','Small-file explosion'],['IN-02','Files shrinking'],['IN-03','Partition skew'],['IN-05','Manifest sprawl'],
-    ['IN-06','Snapshot backlog'],['IN-07','Metadata file bloat'],['IN-08','Delete-file buildup'],['IN-10','Stale table'],
-    ['IN-16','Estimated orphan files'],
+    ['IN-01','Small File Problem'],['IN-02','Critical Status'],['IN-03','Unpartitioned Table'],['IN-05','Low Health Score'],
+    ['IN-06','Excessive Manifests'],['IN-07','Snapshot Accumulation'],['IN-08','High Delete Ratio'],['IN-10','Partition Skew'],
+    ['IN-16','Orphan Files'],
 ];
 
 export default function Reference({view}:{view:View}) {
@@ -33,7 +33,7 @@ export default function Reference({view}:{view:View}) {
         <Stack>
             <Muted>{findings ? t('lakehouse.insightHelp','Only detected findings appear in live results.') :
                 t('lakehouse.referenceHelp','For reference only. Effective values and evaluation results come from the operations service.')}</Muted>
-            <Scroll><Table data={data} size="sm" columns={names.map((name,index)=>({key:name,title:name,render:row=>row[index] ?? '—'}))}/></Scroll>
+            <Scroll><Table data={data} size="sm" columns={names.map((name,index)=>({key:name,title:name,render:(row:string[])=>row[index] ?? '—'}))}/></Scroll>
             {!policies && !findings && <Muted>{t('lakehouse.weights','Score weights · File layout 35 · Snapshots and metadata 25 · Delete files 15 · Freshness 15 · Orphan files 10. A critical scoring signal caps the score at 25.')}</Muted>}
         </Stack>
     </details></Panel>;

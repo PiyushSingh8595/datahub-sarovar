@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bin"))
-from _env_layers import EnvFile, EnvLayerError, resolve  # noqa: E402
+from _env_layers import EnvFile, EnvLayerError, read_env_file, resolve  # noqa: E402
 
 
 class ResolveTest(unittest.TestCase):
@@ -133,6 +133,15 @@ class ResolveTest(unittest.TestCase):
 
 
 class EnvFileParseTest(unittest.TestCase):
+    def test_only_a_pair_of_quotes_around_a_value_is_removed(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "x.env"
+            path.write_text("A=\"a b\"\nB='c'\nC=d'\nD=\"e'\"\nE='\n")
+            self.assertEqual(
+                read_env_file(path),
+                {"A": "a b", "B": "c", "C": "d'", "D": "e'", "E": "'"},
+            )
+
     def test_scope_prefix_is_optional(self) -> None:
         self.assertEqual(EnvFile.parse("gms:a.env"), EnvFile(Path("a.env"), "gms"))
         self.assertEqual(EnvFile.parse("a.env"), EnvFile(Path("a.env")))

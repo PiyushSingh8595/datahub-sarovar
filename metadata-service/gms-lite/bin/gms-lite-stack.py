@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run production GMS locally without Docker (Python 3.10+, POSIX, JDK 25).
+"""Run production GMS locally without Docker (Python 3.10+, JDK 25).
 
 Each instance (gms-0, gms-1, ...) owns an H2 file, queue spool, index prefix and
 HTTP port. One long-lived embedded OpenSearch node is shared across stacks.
@@ -12,7 +12,6 @@ from __future__ import annotations
 import argparse
 import base64
 import errno
-import fcntl
 import json
 import os
 import re
@@ -43,6 +42,7 @@ from _env_layers import (
     resolve,
 )
 from _opensearch_manager import (
+    MAIN_CLASS,
     OPENSEARCH_READY_TIMEOUT_ENV,
     SharedOpenSearchManager,
     default_shared_dir,
@@ -56,6 +56,7 @@ from _opensearch_manager import (
     validate_major,
     wait_for_ready,
 )
+from _processes import WINDOWS, identity, lock, start_group, stop_group
 from _system_update_checker import SystemUpdateChecker
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -137,9 +138,9 @@ def data_directory(
 ) -> Iterator[list[str]]:
     """Keep the lock outside the directory so --fresh cannot unlink a live lock."""
     data_dir.parent.mkdir(parents=True, exist_ok=True)
-    with (data_dir.parent / f".{data_dir.name}.gms-lite.lock").open("w") as lock:
+    with (data_dir.parent / f".{data_dir.name}.gms-lite.lock").open("w") as stream:
         try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            lock(stream)
         except BlockingIOError as error:
             raise SystemExit(f"data directory is already in use: {data_dir}") from error
         major = major or selected_major()
@@ -202,13 +203,16 @@ def load_credentials(data_dir: Path) -> Credentials:
 
 
 def ensure_ports_available(ports: list[int]) -> None:
+    # On Windows, SO_REUSEADDR would let the probe bind a port that another process is using.
+    option = socket.SO_EXCLUSIVEADDRUSE if WINDOWS else socket.SO_REUSEADDR
+    in_use = (errno.EADDRINUSE, errno.EACCES) if WINDOWS else (errno.EADDRINUSE,)
     for port in ports:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            probe.setsockopt(socket.SOL_SOCKET, option, 1)
             try:
                 probe.bind(("127.0.0.1", port))
             except OSError as error:
-                if error.errno != errno.EADDRINUSE:
+                if error.errno not in in_use:
                     raise
                 raise SystemExit(
                     f"port {port} is in use; stop its owner before starting this stack"
@@ -245,6 +249,8 @@ def http_ok(url: str) -> bool:
 class Processes:
     """Own a separate process group per service, including any grandchildren."""
 
+    stop_group = staticmethod(stop_group)
+
     def __init__(self, data_dir: Path | None = None) -> None:
         self.data_dir = data_dir
         self.children: list[subprocess.Popen[str]] = []
@@ -264,24 +270,16 @@ class Processes:
     ) -> subprocess.Popen[str]:
         output = path.open("w")
         self.logs.append(output)
-        process = subprocess.Popen(
+        process = start_group(
             command,
             cwd=cwd,
             env=env,
             stdout=subprocess.PIPE if pipe else output,
             stderr=output if pipe else subprocess.STDOUT,
-            text=True,
-            start_new_session=True,
         )
         self.children.append(process)
-        identity = subprocess.run(
-            ["ps", "-ww", "-p", str(process.pid), "-o", "lstart=,command="],
-            capture_output=True,
-            text=True,
-            check=False,
-        ).stdout.strip()
-        if identity:
-            self.identities[str(process.pid)] = identity
+        if found := identity(process.pid):
+            self.identities[str(process.pid)] = found
             if self.data_dir is not None:
                 write_private(
                     self.data_dir / "processes.json", json.dumps(self.identities)
@@ -306,23 +304,6 @@ class Processes:
                     f"service PID {child.pid} exited with {child.returncode}; see logs"
                 )
 
-    @staticmethod
-    def stop_group(child: subprocess.Popen[str]) -> None:
-        try:
-            os.killpg(child.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            return
-        try:
-            child.wait(timeout=30)
-        except subprocess.TimeoutExpired:
-            os.killpg(child.pid, signal.SIGKILL)
-            child.wait(timeout=5)
-        # A wrapper may have exited while a grandchild ignored SIGTERM.
-        try:
-            os.killpg(child.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-
     def stop(self) -> None:
         # Stop GMS before OpenSearch so the queue spool and final index writes can flush.
         for child in reversed(self.children):
@@ -332,6 +313,16 @@ class Processes:
         for child in self.children:
             if child.stdout is not None:
                 child.stdout.close()
+
+
+def opensearch_command(major: str) -> list[str]:
+    script = distribution_script(REPO_ROOT, major)
+    if not WINDOWS:
+        return [str(script)]
+    # The start script's classpath exceeds cmd.exe's 8191-character line limit.
+    heap = os.environ.get("EMBEDDED_OPENSEARCH_HEAP", "4g")
+    libraries = script.parents[1] / "lib" / "*"
+    return [JAVA, f"-Xmx{heap}", "-cp", str(libraries), MAIN_CLASS]
 
 
 def start_opensearch(
@@ -374,7 +365,7 @@ def start_opensearch(
     ensure_data_major(private_dir, args.opensearch)
     process = processes.start(
         [
-            str(distribution_script(REPO_ROOT, args.opensearch)),
+            *opensearch_command(args.opensearch),
             "--port",
             str(args.opensearch_port or 0),
             "--data",
@@ -974,7 +965,7 @@ def run_stack(args: argparse.Namespace, processes: Processes) -> None:
     if not args.skip_build:
         subprocess.run(
             [
-                str(REPO_ROOT / "gradlew"),
+                str(REPO_ROOT / ("gradlew.bat" if WINDOWS else "gradlew")),
                 ":metadata-service:war:bootJar",
                 ":datahub-upgrade:bootJar",
                 ":metadata-service:opensearch-embedded:installDist",
@@ -1298,6 +1289,8 @@ def main() -> None:
     args.private_opensearch = (
         args.private_opensearch or args.opensearch_port is not None
     )
+    if WINDOWS and not args.private_opensearch:
+        parser.error("the shared OpenSearch node needs POSIX; add --private-opensearch")
     if description:
         additional = list(
             ports_for(description, args.extension_slot, args.processes).values()
@@ -1330,14 +1323,20 @@ def main() -> None:
     ensure_ports_available(ports)
     processes = Processes(args.data_dir)
 
+    stop_signals = [signal.SIGTERM, signal.SIGINT]
+    # A closed terminal must stop the services too, unless nohup made the launcher ignore it.
+    hangup = getattr(signal, "SIGHUP", None)
+    if hangup and signal.getsignal(hangup) != signal.SIG_IGN:
+        stop_signals.append(hangup)
+
     def interrupted(signum: int, frame: object) -> None:
         # Ignore repeated group signals while finally flushes the spool and stops children.
-        signal.signal(signal.SIGTERM, signal.SIG_IGN)
-        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        for stop_signal in stop_signals:
+            signal.signal(stop_signal, signal.SIG_IGN)
         raise SystemExit(0)
 
-    signal.signal(signal.SIGTERM, interrupted)
-    signal.signal(signal.SIGINT, interrupted)
+    for stop_signal in stop_signals:
+        signal.signal(stop_signal, interrupted)
     with data_directory(
         args.data_dir,
         args.fresh,

@@ -1,5 +1,6 @@
 package com.linkedin.metadata.utils.objectstorage;
 
+import java.io.File;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -203,6 +204,10 @@ public record ObjectStorageLocation(
     String path = parsed.getPath();
     if (path == null || path.isBlank()) {
       throw new IllegalArgumentException("file URI must include a path: " + uri);
+    }
+    // The path in file:///C:/data is /C:/data, which Windows does not accept.
+    if (File.separatorChar == '\\' && path.matches("/[A-Za-z]:.*")) {
+      path = path.substring(1);
     }
     return new ObjectStorageLocation(ObjectStorageProvider.LOCAL, null, null, path);
   }

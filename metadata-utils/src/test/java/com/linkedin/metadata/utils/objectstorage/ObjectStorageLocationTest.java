@@ -4,6 +4,7 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertThrows;
 
+import java.nio.file.Path;
 import org.testng.annotations.Test;
 
 public class ObjectStorageLocationTest {
@@ -49,6 +50,13 @@ public class ObjectStorageLocationTest {
     assertEquals(location.provider(), ObjectStorageProvider.LOCAL);
     assertEquals(location.localRoot(), "/tmp/datahub-object-storage");
     assertEquals(location.bucket(), null);
+  }
+
+  @Test
+  public void testParseFileUriGivesAPathOfThisSystem() {
+    Path folder = Path.of("object-storage").toAbsolutePath();
+    ObjectStorageLocation location = ObjectStorageLocation.parse(folder.toUri().toString());
+    assertEquals(Path.of(location.localRoot()), folder);
   }
 
   @Test

@@ -1,0 +1,1 @@
+apply from: "${rootProject.projectDir}/gradle/python/datahub-python-package.gradle"

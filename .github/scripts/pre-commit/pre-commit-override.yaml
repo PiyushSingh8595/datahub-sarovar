@@ -3,7 +3,7 @@ repos:
     hooks:
       - id: gms-lite-python
         name: GMS-lite Python lint and format
-        entry: ./gradlew :metadata-service:gms-lite:lintFix -x generateGitPropertiesGlobal
+        entry: bash -c 'cd metadata-service/gms-lite && bash ../../.github/scripts/pre-commit/run_ruff.sh check --fix . && bash ../../.github/scripts/pre-commit/run_ruff.sh format .'
         language: system
         files: ^metadata-service/gms-lite/.*\.(py|toml)$
         pass_filenames: false
@@ -25,7 +25,7 @@ repos:
         stages: [pre-push]
       - id: update-lineage-file
         name: update-lineage-file
-        entry: ./gradlew :metadata-ingestion:lineageGen -x generateGitPropertiesGlobal
+        entry: bash ./gradlew :metadata-ingestion:lineageGen -x generateGitPropertiesGlobal
         language: system
         files: ^(metadata-ingestion-modules/.*|metadata-models/.*)$
         pass_filenames: false
@@ -43,6 +43,8 @@ repos:
         entry: bash .github/scripts/check_quickstart_compose.sh
         language: system
         files: ^(docker|env)/.*$
+        # Compose does not read the settings of local extensions.
+        exclude: ^env/extensions/
         pass_filenames: false
         stages: [pre-commit]
       - id: validate-post-workflow-list
@@ -70,7 +72,7 @@ repos:
         stages: [pre-commit]
       - id: playwright-e2e-lint-and-format
         name: Playwright E2E ESLint Fix + Prettier Format
-        entry: ./gradlew :e2e-test:ui:playwright:lintFix :e2e-test:ui:playwright:prettierWrite -x generateGitPropertiesGlobal
+        entry: bash ./gradlew :e2e-test:ui:playwright:lintFix :e2e-test:ui:playwright:prettierWrite -x generateGitPropertiesGlobal
         language: system
         files: ^e2e-test/ui/playwright/.*\.ts$
         pass_filenames: false
@@ -79,7 +81,7 @@ repos:
         stages: [pre-push]
       - id: docs-website-prettier
         name: docs-website Prettier
-        entry: ./gradlew :docs-website:yarnLintFix -x generateGitPropertiesGlobal
+        entry: bash ./gradlew :docs-website:yarnLintFix -x generateGitPropertiesGlobal
         language: system
         files: ^docs-website/(generateDocsDir\.ts|sidebars\.js|src/pages/index\.js)$
         pass_filenames: false

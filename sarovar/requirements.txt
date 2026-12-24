@@ -1,0 +1,11 @@
+fastapi==0.168.1
+starlette>=1.0.1
+uvicorn[standard]==0.30.6
+trino==0.339.0
+pandas==2.2.2
+PyYAML>=6.0
+requests>=2.32.4
+PyJWT>=2.8.0
+cryptography>=42.0.0
+clickhouse-connect>=0.8.0
+mysql-connector-python>=9.0.0

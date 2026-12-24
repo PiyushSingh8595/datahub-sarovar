@@ -1,0 +1,130 @@
+// Works around problems of the vendored Pegasus plugin's generators on Windows. Other systems are unaffected.
+//  - The generators read "C:\models.jar:pegasus/Foo.pdl", their name for a schema inside a jar, as a
+//    file path and fail on the second colon. Unpacked copies of those schemas have ordinary paths.
+//  - generateAvroSchema puts every schema file on the command line, which exceeds Windows'
+//    32,767-character limit. The generator also accepts the directory that contains them.
+//  - Generated files are read-only, and from JDK 25 Java no longer deletes read-only files on Windows,
+//    so nothing could replace them.
+//  - generateRestModel's Javadoc step looks for '/' in source paths and finds no sources. It only checks
+//    the REST definitions committed in restli-api against the Java code, so Windows builds skip it.
+//  - The schema parser splits doc comments at the system's line separator, so '\r\n' leaves stray '*'
+//    margins in the generated schemas, two of which are tracked in Git.
+if (!System.getProperty('os.name').startsWith('Windows')) {
+  return
+}
+
+void makeWritable(File directory) {
+  if (directory.isDirectory()) {
+    directory.eachFileRecurse(groovy.io.FileType.FILES) { it.writable = true }
+  }
+}
+
+FileCollection unpackSchemas(Task task) {
+  def project = task.project
+  def roots = task.resolverPath.files.findAll { it.name.endsWith('.jar') }.withIndex().collect { jar, index ->
+    def target = new File(task.temporaryDir, "schemas/${index}")
+    project.sync {
+      from project.zipTree(jar)
+      include 'pegasus/**'
+      into target
+    }
+    return new File(target, 'pegasus')
+  }
+  return project.files(roots.findAll { it.isDirectory() })
+}
+
+// '@file' is the generators' syntax for reading a long resolver path from a file.
+String resolverPathArgument(Task task, FileCollection resolverPath) {
+  def file = new File(task.temporaryDir, 'resolver-path.txt')
+  file.setText(resolverPath.asPath, 'UTF-8')
+  return "@${file.path}"
+}
+
+void runAvroSchemaGenerator(Task task) {
+  def project = task.project
+  if (project.fileTree(task.inputDir) { include '**/*.pdl', '**/*.pdsc' }.empty) {
+    return
+  }
+  task.destinationDir.mkdirs()
+  task.execOperations.javaexec {
+    mainClass.set('com.linkedin.data.avro.generator.AvroSchemaGenerator')
+    classpath = task.codegenClasspath
+    systemProperty 'line.separator', '\n'
+    systemProperty 'generator.resolver.path',
+      resolverPathArgument(task, project.files(task.inputDir) + task.resolverPath)
+    systemProperty 'generator.avro.typeref.properties.exclude', task.typeRefPropertiesExcludeList ?: 'validate,data'
+    if (task.translateOptionalDefault != null) {
+      systemProperty 'generator.avro.optional.default', task.translateOptionalDefault
+    }
+    if (task.overrideNamespace != null) {
+      systemProperty 'generator.avro.namespace.override', task.overrideNamespace
+    }
+    args task.destinationDir.path, task.inputDir.path
+  }
+}
+
+void runRestClientGenerator(Task task) {
+  def project = task.project
+  def interfaces = project.fileTree(task.inputDir) { include '**/*.restspec.json' }.files*.path
+  if (interfaces.empty) {
+    return
+  }
+  def resolverPath = resolverPathArgument(task, unpackSchemas(task) + task.resolverPath)
+  task.destinationDir.mkdirs()
+  // Both passes write some of the same classes, so the second must be able to replace the first's.
+  def versions = [] + (task.restli1FormatSuppressed ? [] : '1.0.0') + (task.restli2FormatSuppressed ? [] : '2.0.0')
+  versions.each { version ->
+    makeWritable(task.destinationDir)
+    task.execOperations.javaexec {
+      mainClass.set('com.linkedin.restli.tools.clientgen.RestRequestBuilderGenerator')
+      classpath = task.runtimeClasspath + task.codegenClasspath
+      systemProperty 'line.separator', '\n'
+      systemProperty 'generator.resolver.path', resolverPath
+      systemProperty 'generator.default.package', project.findProperty('idlDefaultPackage') ?: ''
+      systemProperty 'generator.generate.imported', 'false'
+      systemProperty 'generator.rest.generate.datatemplates', 'false'
+      systemProperty 'generator.rest.generate.version', version
+      if (version == '1.0.0') {
+        systemProperty 'generator.rest.generate.deprecated.version', "${task.restli1BuildersDeprecated ? '2.0.0' : null}"
+      }
+      if (task.isGenerateLowercasePath() != null) {
+        systemProperty 'generator.rest.generate.lowercase.path', task.isGenerateLowercasePath()
+      }
+      systemProperty 'root.path', project.rootDir.path
+      args task.destinationDir.path
+      args interfaces
+    }
+  }
+}
+
+allprojects {
+  // Makes the plugin's other generators read the resolver path from a file too.
+  ext.set('pegasusPlugin.enableArgFile', 'true')
+  ext.set('rest.model.skipGenerateRestModel', 'true')
+  ext.set('rest.idl.skipCheck', 'true')
+
+  tasks.configureEach { task ->
+    // The plugin's classes are not visible to this script, so match its tasks by class name.
+    switch (task.class.name - '_Decorated' - 'com.linkedin.pegasus.gradle.tasks.') {
+      case 'GenerateAvroSchemaTask':
+        task.actions = []
+        task.doLast { runAvroSchemaGenerator(task) }
+        break
+      case 'GenerateRestClientTask':
+        task.actions = []
+        task.doLast {
+          runRestClientGenerator(task)
+          makeWritable(task.destinationDir)
+        }
+        break
+      case 'GenerateDataTemplateTask':
+        task.doFirst {
+          makeWritable(task.destinationDir)
+          // Keep the jars after the unpacked schemas: the generator skips classes it finds there.
+          task.resolverPath = unpackSchemas(task) + task.resolverPath
+        }
+        task.doLast { makeWritable(task.destinationDir) }
+        break
+    }
+  }
+}

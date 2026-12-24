@@ -113,9 +113,10 @@ public final class LakehouseController extends Controller {
     return post("authorize", scope, token, 4)
         .thenCompose(
             grant -> {
-              if (grant.statusCode() != 200 || !scope.equals(Json.parse(grant.body()))) {
-                return completed(grant.statusCode() == 401 ? unauthorized() : forbidden());
-              }
+              int granted = grant.statusCode();
+              if (granted == 401 || granted == 403) return completed(status(granted));
+              if (granted != 200) return completed(status(502));
+              if (!scope.equals(Json.parse(grant.body()))) return completed(forbidden());
               return post(action, input, token, action.equals("analysis") ? 40 : 12)
                   .thenApply(
                       response -> {

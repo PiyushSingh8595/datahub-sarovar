@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2002000/svg" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="40%" stop-color="#1e293b"/>
+      <stop offset="70%" stop-color="#0c4a6e"/>
+      <stop offset="100%" stop-color="#075985"/>
+    </linearGradient>
+    <linearGradient id="lakeGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.3"/>
+      <stop offset="50%" stop-color="#0284c7" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#0c4a6e" stop-opacity="0.8"/>
+    </linearGradient>
+    <radialGradient id="moonGlow" cx="0.5" cy="0.5">
+      <stop offset="0%" stop-color="#fde047" stop-opacity="0.9"/>
+      <stop offset="30%" stop-color="#facc15" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mountainGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sky -->
+  <rect width="800" height="1000" fill="url(#skyGrad)"/>
+
+  <!-- Stars -->
+  <g fill="#e2e8f0">
+    <circle cx="120" cy="80" r="1.5" opacity="0.8"/>
+    <circle cx="250" cy="120" r="1" opacity="0.6"/>
+    <circle cx="400" cy="60" r="2" opacity="0.9"/>
+    <circle cx="550" cy="100" r="1.2" opacity="0.7"/>
+    <circle cx="680" cy="150" r="1" opacity="0.5"/>
+    <circle cx="180" cy="200" r="1" opacity="0.6"/>
+    <circle cx="320" cy="180" r="1.5" opacity="0.8"/>
+    <circle cx="480" cy="220" r="1" opacity="0.5"/>
+    <circle cx="620" cy="80" r="1.8" opacity="0.7"/>
+    <circle cx="90" cy="280" r="1" opacity="0.4"/>
+    <circle cx="710" cy="250" r="1.2" opacity="0.6"/>
+    <circle cx="200" cy="340" r="1" opacity="0.5"/>
+    <circle cx="500" cy="300" r="1.3" opacity="0.6"/>
+    <circle cx="350" cy="90" r="0.8" opacity="0.5"/>
+    <circle cx="600" cy="320" r="1" opacity="0.4"/>
+  </g>
+
+  <!-- Moon glow -->
+  <circle cx="580" cy="180" r="120" fill="url(#moonGlow)"/>
+  <!-- Moon -->
+  <circle cx="580" cy="180" r="35" fill="#fef3c7" opacity="0.95"/>
+  <circle cx="568" cy="170" r="8" fill="#fde68a" opacity="0.4"/>
+  <circle cx="590" cy="190" r="5" fill="#fde68a" opacity="0.3"/>
+
+  <!-- Mountains (far) -->
+  <path d="M0,550 L100,420 L180,460 L260,380 L340,440 L420,360 L500,430 L580,390 L660,450 L740,400 L800,440 L800,650 L0,650 Z" fill="url(#mountainGrad)" opacity="0.7"/>
+
+  <!-- Mountains (near) -->
+  <path d="M0,620 L80,500 L160,540 L240,460 L320,520 L400,470 L480,530 L560,480 L640,540 L720,490 L800,530 L800,700 L0,700 Z" fill="#0f172a" opacity="0.9"/>
+
+  <!-- Lake -->
+  <rect y="620" width="800" height="380" fill="url(#lakeGrad)"/>
+
+  <!-- Moon reflection -->
+  <ellipse cx="580" cy="680" rx="30" ry="4" fill="#fef3c7" opacity="0.3"/>
+  <ellipse cx="580" cy="710" rx="40" ry="3" fill="#fef3c7" opacity="0.2"/>
+  <ellipse cx="580" cy="740" rx="25" ry="2" fill="#fef3c7" opacity="0.15"/>
+
+  <!-- Water ripples -->
+  <g stroke="#38bdf8" fill="none" opacity="0.2">
+    <path d="M100,680 Q150,675 200,680 T300,680" stroke-width="1"/>
+    <path d="M350,720 Q400,715 450,720 T550,720" stroke-width="1"/>
+    <path d="M50,760 Q100,755 150,760 T250,760" stroke-width="0.8"/>
+    <path d="M400,790 Q450,785 500,790 T600,790" stroke-width="0.8"/>
+    <path d="M200,830 Q250,825 300,830 T400,830" stroke-width="0.6"/>
+    <path d="M500,870 Q550,865 600,870 T700,870" stroke-width="0.6"/>
+  </g>
+
+  <!-- Data flow streams (stylized data rivers flowing into the lake) -->
+  <g stroke="#38bdf8" fill="none" opacity="0.4" stroke-width="1.5">
+    <path d="M150,550 Q160,580 155,620 Q150,660 160,700" stroke-dasharray="4,8"/>
+    <path d="M300,530 Q310,570 305,610 Q300,650 310,690" stroke-dasharray="3,6"/>
+    <path d="M450,520 Q460,560 455,600 Q450,640 460,680" stroke-dasharray="5,10"/>
+    <path d="M600,540 Q610,580 605,620 Q600,660 610,700" stroke-dasharray="4,8"/>
+  </g>
+
+  <!-- Floating data particles -->
+  <g fill="#7dd3fc" opacity="0.6">
+    <circle cx="200" cy="600" r="2"/>
+    <circle cx="350" cy="580" r="1.5"/>
+    <circle cx="480" cy="570" r="2"/>
+    <circle cx="620" cy="590" r="1.5"/>
+    <circle cx="280" cy="620" r="1"/>
+    <circle cx="520" cy="610" r="1"/>
+  </g>
+</svg>
