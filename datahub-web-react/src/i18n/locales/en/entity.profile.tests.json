@@ -1,0 +1,12 @@
+{
+    "resultText.failing": "Failing",
+    "resultText.passing": "Passing",
+    "summary.failingLabel": "Failing tests",
+    "summary.noTestsRun": "No tests have run",
+    "summary.passingLabel": "Passing tests",
+    "table.category": "Category",
+    "table.description": "Description",
+    "table.status": "Status",
+    "table.test": "Test",
+    "testResults.emptyDescription": "Governance tests check this asset against your organization's standards. Results will appear here after tests run."
+}

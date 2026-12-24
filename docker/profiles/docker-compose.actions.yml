@@ -1,0 +1,252 @@
+# Host sources are variables so datahub-dev can substitute an empty placeholder when the host has
+# no ~/.aws; otherwise Docker creates the missing directory as root.
+x-aws-config-mount: &aws-config-mount "${DATAHUB_DEV_AWS_DIR:-${HOME}/.aws}:/home/datahub/.aws:ro"
+x-aws-sso-cache-mount: &aws-sso-cache-mount "${DATAHUB_DEV_AWS_DIR:-${HOME}/.aws}/sso/cache:/home/datahub/.aws/sso/cache:rw"
+
+x-datahub-actions-service: &datahub-actions-service
+  hostname: actions
+  image: ${DATAHUB_ACTIONS_IMAGE:-${DATAHUB_REPO:-acryldata}/datahub-actions}:${DATAHUB_ACTIONS_VERSION:-${DATAHUB_VERSION:-quickstart}-slim}
+  # Layer order and variables: env/README.md, section "Docker stack".
+  env_file:
+    - path: ../../env/docker/all.env
+      required: false
+    - ../../env/docker/shared/search.env
+    - ../../env/docker/actions.env
+    - path: ../../env/docker/${DATAHUB_ENV_MODE:-local}/all.env
+      required: false
+    - path: ../../env/docker/${DATAHUB_ENV_MODE:-local}/actions.env
+      required: false
+    - path: ${DATAHUB_ENV_EXTENSION_DIR:-.unset}/docker/all.env
+      required: false
+    - path: ${DATAHUB_ENV_EXTENSION_DIR:-.unset}/docker/actions.env
+      required: false
+    - path: ${DATAHUB_ENV_JOB_DIR:-.unset}/all.env
+      required: false
+    - path: ${DATAHUB_ENV_JOB_DIR:-.unset}/actions.env
+      required: false
+    - path: ${DATAHUB_ENV_JOB_DIR:-.unset}/${DATAHUB_ENV_MODE:-local}/all.env
+      required: false
+    - path: ${DATAHUB_ENV_JOB_DIR:-.unset}/${DATAHUB_ENV_MODE:-local}/actions.env
+      required: false
+    - path: ${DATAHUB_ENV_JOB_DIR:-.unset}/docker/all.env
+      required: false
+    - path: ${DATAHUB_ENV_JOB_DIR:-.unset}/docker/actions.env
+      required: false
+    - ${DATAHUB_LOCAL_COMMON_ENV:-empty.env}
+    - ${DATAHUB_LOCAL_ACTIONS_ENV:-empty2.env}
+
+x-datahub-actions-service-dev: &datahub-actions-service-dev
+  <<: *datahub-actions-service
+  volumes:
+    - ./datahub-actions/start.sh:/start_datahub_actions.sh
+    - ../../metadata-ingestion/src:/metadata-ingestion/src
+    - ../../datahub-actions/src:/datahub-actions/src
+    - *aws-config-mount
+    - *aws-sso-cache-mount
+  environment:
+    AWS_PROFILE:
+    AWS_SDK_LOAD_CONFIG: ${AWS_SDK_LOAD_CONFIG:-1}
+
+x-datahub-actions-quickstart-service: &datahub-actions-quickstart-service
+  <<: *datahub-actions-service
+  volumes:
+    - *aws-config-mount
+    - *aws-sso-cache-mount
+  environment:
+    AWS_PROFILE:
+    AWS_SDK_LOAD_CONFIG: ${AWS_SDK_LOAD_CONFIG:-1}
+
+# Non-CDC Postgres profiles use pgQueue-backed system action configs (variants/postgres). The
+# postgres-cdc services do not, so they keep the base list.
+x-env-files-actions-postgres: &env-files-actions-postgres
+  - path: ../../env/docker/all.env
+    required: false
+  - ../../env/docker/shared/search.env
+  - ../../env/docker/actions.env
+  - path: ../../env/docker/${DATAHUB_ENV_MODE:-local}/all.env
+    required: false
+  - path: ../../env/docker/${DATAHUB_ENV_MODE:-local}/actions.env
+    required: false
+  - path: ../../env/docker/variants/postgres/actions.env
+    required: false
+  - path: ${DATAHUB_ENV_EXTENSION_DIR:-.unset}/docker/all.env
+    required: false
+  - path: ${DATAHUB_ENV_EXTENSION_DIR:-.unset}/docker/actions.env
+    required: false
+  - path: ${DATAHUB_ENV_JOB_DIR:-.unset}/all.env
+    required: false
+  - path: ${DATAHUB_ENV_JOB_DIR:-.unset}/actions.env
+    required: false
+  - path: ${DATAHUB_ENV_JOB_DIR:-.unset}/${DATAHUB_ENV_MODE:-local}/all.env
+    required: false
+  - path: ${DATAHUB_ENV_JOB_DIR:-.unset}/${DATAHUB_ENV_MODE:-local}/actions.env
+    required: false
+  - path: ${DATAHUB_ENV_JOB_DIR:-.unset}/docker/all.env
+    required: false
+  - path: ${DATAHUB_ENV_JOB_DIR:-.unset}/docker/actions.env
+    required: false
+  - ${DATAHUB_LOCAL_COMMON_ENV:-empty.env}
+  - ${DATAHUB_LOCAL_ACTIONS_ENV:-empty2.env}
+
+services:
+  datahub-actions-quickstart:
+    <<: *datahub-actions-quickstart-service
+    profiles:
+      - quickstart
+      - quickstart-backend
+    depends_on:
+      datahub-gms-quickstart:
+        condition: service_healthy
+  datahub-actions-quickstart-opensearch2:
+    <<: *datahub-actions-quickstart-service
+    profiles:
+      - quickstart-opensearch2
+    depends_on:
+      datahub-gms-quickstart-opensearch2:
+        condition: service_healthy
+  datahub-actions-quickstart-opensearch3:
+    <<: *datahub-actions-quickstart-service
+    profiles:
+      - quickstart-opensearch3
+    depends_on:
+      datahub-gms-quickstart-opensearch3:
+        condition: service_healthy
+  datahub-actions-quickstart-cassandra:
+    <<: *datahub-actions-quickstart-service
+    profiles:
+      - quickstart-cassandra
+    depends_on:
+      datahub-gms-quickstart-cassandra:
+        condition: service_healthy
+  datahub-actions-quickstart-postgres:
+    <<: *datahub-actions-quickstart-service
+    profiles:
+      - quickstart-postgres
+    depends_on:
+      datahub-gms-quickstart-postgres:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    env_file: *env-files-actions-postgres
+  datahub-actions-quickstart-postgres-consumers:
+    <<: *datahub-actions-quickstart-service
+    profiles:
+      - quickstart-postgres-consumers
+    depends_on:
+      datahub-gms-quickstart-postgres-consumers:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    env_file: *env-files-actions-postgres
+  datahub-actions-quickstart-consumers:
+    <<: *datahub-actions-quickstart-service
+    profiles:
+      - quickstart-consumers
+    depends_on:
+      datahub-gms-quickstart-consumers:
+        condition: service_healthy
+  datahub-actions-quickstart-consumers-cdc:
+    <<: *datahub-actions-quickstart-service
+    profiles:
+      - quickstart-consumers-cdc
+    depends_on:
+      datahub-gms-quickstart-consumers-cdc:
+        condition: service_healthy
+  datahub-actions-quickstart-postgres-cdc:
+    <<: *datahub-actions-quickstart-service
+    profiles:
+      - quickstart-postgres-cdc
+    depends_on:
+      datahub-gms-quickstart-postgres-cdc:
+        condition: service_healthy
+  datahub-actions-debug:
+    <<: *datahub-actions-service-dev
+    profiles:
+      - debug
+      - debug-backend
+    depends_on:
+      datahub-gms-debug:
+        condition: service_healthy
+  datahub-actions-debug-opensearch2:
+    <<: *datahub-actions-service-dev
+    profiles:
+      - debug-opensearch2
+    depends_on:
+      datahub-gms-debug-opensearch2:
+        condition: service_healthy
+  datahub-actions-debug-aws:
+    <<: *datahub-actions-service-dev
+    profiles:
+      - debug-backend-aws
+    depends_on:
+      datahub-gms-debug-aws:
+        condition: service_healthy
+  datahub-actions-debug-postgres:
+    <<: *datahub-actions-service-dev
+    profiles:
+      - debug-postgres
+    depends_on:
+      datahub-gms-debug-postgres:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    env_file: *env-files-actions-postgres
+  datahub-actions-debug-postgres-consumers:
+    <<: *datahub-actions-service-dev
+    profiles:
+      - debug-postgres-consumers
+    depends_on:
+      datahub-gms-debug-postgres-consumers:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    env_file: *env-files-actions-postgres
+  datahub-actions-debug-postgres-cdc:
+    <<: *datahub-actions-service-dev
+    profiles:
+      - debug-postgres-cdc
+    depends_on:
+      datahub-gms-debug-postgres-cdc:
+        condition: service_healthy
+  datahub-actions-debug-cassandra:
+    <<: *datahub-actions-service-dev
+    profiles:
+      - debug-cassandra
+    depends_on:
+      datahub-gms-debug-cassandra:
+        condition: service_healthy
+  datahub-actions-debug-consumers:
+    <<: *datahub-actions-service-dev
+    profiles:
+      - debug-consumers
+    depends_on:
+      datahub-gms-debug-consumers:
+        condition: service_healthy
+  datahub-actions-debug-consumers-cdc:
+    <<: *datahub-actions-service-dev
+    profiles:
+      - debug-consumers-cdc
+    depends_on:
+      datahub-gms-debug-consumers-cdc:
+        condition: service_healthy
+  datahub-actions-debug-neo4j:
+    <<: *datahub-actions-service-dev
+    profiles:
+      - debug-neo4j
+    depends_on:
+      datahub-gms-debug-neo4j:
+        condition: service_healthy
+  datahub-actions-debug-elasticsearch:
+    <<: *datahub-actions-service-dev
+    profiles:
+      - debug-elasticsearch
+    depends_on:
+      datahub-gms-debug-elasticsearch:
+        condition: service_healthy
+  datahub-actions-debug-opensearch3:
+    <<: *datahub-actions-service-dev
+    profiles:
+      - debug-opensearch3
+    depends_on:
+      datahub-gms-debug-opensearch3:
+        condition: service_healthy

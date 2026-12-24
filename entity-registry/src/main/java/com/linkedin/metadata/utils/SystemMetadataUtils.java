@@ -1,0 +1,192 @@
+package com.linkedin.metadata.utils;
+
+import static com.linkedin.metadata.Constants.APP_SOURCE;
+import static com.linkedin.metadata.Constants.DEFAULT_RUN_ID;
+import static com.linkedin.metadata.Constants.SEMANTIC_APPLY_PROPERTY;
+import static com.linkedin.metadata.Constants.SYSTEM_ACTOR;
+import static com.linkedin.metadata.Constants.SYSTEM_UPDATE_SOURCE;
+
+import com.datahub.util.RecordUtils;
+import com.linkedin.common.AuditStamp;
+import com.linkedin.data.template.GetMode;
+import com.linkedin.data.template.SetMode;
+import com.linkedin.data.template.StringMap;
+import com.linkedin.mxe.SystemMetadata;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+public class SystemMetadataUtils {
+  private static final String NO_OP_KEY = "isNoOp";
+
+  private SystemMetadataUtils() {}
+
+  public static SystemMetadata createDefaultSystemMetadata() {
+    return generateSystemMetadataIfEmpty(null);
+  }
+
+  public static SystemMetadata createDefaultSystemMetadata(@Nullable String runId) {
+    return generateSystemMetadataIfEmpty(
+        new SystemMetadata()
+            .setRunId(runId, SetMode.REMOVE_IF_NULL)
+            .setLastObserved(System.currentTimeMillis()));
+  }
+
+  /**
+   * The run id of {@code systemMetadata}, or null when it is absent or {@link
+   * com.linkedin.metadata.Constants#DEFAULT_RUN_ID}, which marks a write made outside any run.
+   */
+  @Nullable
+  public static String runIdOf(@Nullable SystemMetadata systemMetadata) {
+    if (systemMetadata == null) {
+      return null;
+    }
+    final String runId = systemMetadata.getRunId(GetMode.NULL);
+    return runId == null || DEFAULT_RUN_ID.equals(runId) ? null : runId;
+  }
+
+  // Entry point for all MCPItem construction, if this assumption changes then logic for setting
+  // aspectModified
+  // needs propagation to retain auditability.
+  public static SystemMetadata generateSystemMetadataIfEmpty(
+      @Nullable SystemMetadata systemMetadata) {
+    SystemMetadata result = systemMetadata == null ? new SystemMetadata() : systemMetadata;
+    if (result.getRunId() == null) {
+      result.setRunId(DEFAULT_RUN_ID);
+    }
+    if (!result.hasLastObserved() || result.getLastObserved() == 0) {
+      result.setLastObserved(System.currentTimeMillis());
+    }
+    return result;
+  }
+
+  /**
+   * Removes the reserved {@code appSource=systemUpdate} trust token from client-supplied system
+   * metadata. System principals may keep the stamp for provenance/indexing; non-system writers must
+   * not be able to attach it.
+   *
+   * @return {@code true} if a reserved value was stripped
+   */
+  public static boolean stripReservedAppSource(@Nullable SystemMetadata systemMetadata) {
+    if (systemMetadata == null || !systemMetadata.hasProperties()) {
+      return false;
+    }
+    StringMap properties = systemMetadata.getProperties();
+    if (SYSTEM_UPDATE_SOURCE.equals(properties.get(APP_SOURCE))) {
+      properties.remove(APP_SOURCE);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Removes the apply marker from client-supplied system metadata. Only a system writer may keep
+   * it, and the profile validator treats a write without it as a connector write.
+   *
+   * @return {@code true} if the marker was stripped
+   */
+  public static boolean stripSemanticApply(@Nullable SystemMetadata systemMetadata) {
+    if (systemMetadata == null || !systemMetadata.hasProperties()) {
+      return false;
+    }
+    StringMap properties = systemMetadata.getProperties();
+    if (properties.containsKey(SEMANTIC_APPLY_PROPERTY)) {
+      properties.remove(SEMANTIC_APPLY_PROPERTY);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Removes a client-supplied {@code aspectCreated}. The server stamps it on the first write and
+   * keeps it on every later one.
+   *
+   * @return {@code true} if it was stripped
+   */
+  public static boolean stripAspectCreated(@Nullable SystemMetadata systemMetadata) {
+    if (systemMetadata == null || !systemMetadata.hasAspectCreated()) {
+      return false;
+    }
+    systemMetadata.removeAspectCreated();
+    return true;
+  }
+
+  /**
+   * Copies the row's {@code createdOn} into {@code aspectCreated} when a stored row has none. Later
+   * writes keep the copied value.
+   */
+  public static void backfillAspectCreatedFromRow(
+      @Nullable SystemMetadata systemMetadata, @Nullable AuditStamp rowCreatedOn) {
+    if (systemMetadata == null || systemMetadata.hasAspectCreated() || rowCreatedOn == null) {
+      return;
+    }
+    AuditStamp createdOn =
+        new AuditStamp().setTime(rowCreatedOn.getTime()).setActor(rowCreatedOn.getActor());
+    if (rowCreatedOn.hasImpersonator()) {
+      createdOn.setImpersonator(rowCreatedOn.getImpersonator());
+    }
+    systemMetadata.setAspectCreated(createdOn);
+  }
+
+  /**
+   * Sets the aspect modified audit information for non-system users. When a change is generated by
+   * the system user this is still captured in the row, but this avoids the system user overwriting
+   * audit information in the cases where the system user is acting on behalf of an authenticated
+   * user in cases like async ingestion paths and some internal service flows.
+   *
+   * @param systemMetadata
+   * @param auditStamp
+   * @return the modified SystemMetadata
+   */
+  /**
+   * Stamps the aspect's current schema version onto {@code systemMetadata} if the field is not
+   * already set. This ensures every persisted aspect row records the schema version it was written
+   * at, enabling the read-path migration chain to detect and upgrade stale data.
+   *
+   * @param systemMetadata the system metadata to update (must not be null)
+   * @param schemaVersion the current schema version from {@code @Aspect.schemaVersion}
+   * @return the modified SystemMetadata
+   */
+  public static SystemMetadata setSchemaVersion(
+      @Nonnull SystemMetadata systemMetadata, long schemaVersion) {
+    if (!systemMetadata.hasSchemaVersion()) {
+      systemMetadata.setSchemaVersion(schemaVersion);
+    }
+    return systemMetadata;
+  }
+
+  public static SystemMetadata setAspectModified(
+      @Nonnull SystemMetadata systemMetadata, @Nullable AuditStamp auditStamp) {
+    if (auditStamp != null && !SYSTEM_ACTOR.equals(auditStamp.getActor().toString())) {
+      systemMetadata.setAspectModified(auditStamp);
+    }
+    return systemMetadata;
+  }
+
+  public static SystemMetadata parseSystemMetadata(String jsonSystemMetadata) {
+    if (jsonSystemMetadata == null || jsonSystemMetadata.equals("")) {
+      return createDefaultSystemMetadata();
+    }
+    return RecordUtils.toRecordTemplate(SystemMetadata.class, jsonSystemMetadata);
+  }
+
+  public static boolean isNoOp(@Nullable SystemMetadata systemMetadata) {
+    if (systemMetadata != null && systemMetadata.hasProperties()) {
+      return Boolean.parseBoolean(systemMetadata.getProperties().getOrDefault(NO_OP_KEY, "false"));
+    }
+
+    return false;
+  }
+
+  @Nullable
+  public static SystemMetadata setNoOp(@Nullable SystemMetadata systemMetadata, boolean isNoOp) {
+    if (systemMetadata != null) {
+      if (!systemMetadata.hasProperties()) {
+        systemMetadata.setProperties(new StringMap());
+      }
+      systemMetadata.getProperties().put(NO_OP_KEY, String.valueOf(isNoOp));
+    }
+    return systemMetadata;
+  }
+}

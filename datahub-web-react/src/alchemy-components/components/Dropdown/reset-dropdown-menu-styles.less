@@ -1,0 +1,48 @@
+// antd 5 styles menu items as `.ant-dropdown .ant-dropdown-menu .ant-dropdown-menu-item`, so the resets
+// are anchored on the popup's own antd class to outrank that selector
+.datahub-reset-dropdown-menu-styles.ant-dropdown,
+.datahub-reset-dropdown-menu-styles.ant-dropdown-menu-submenu {
+    & .ant-dropdown-menu {
+        border-radius: 12px;
+        padding: 8px;
+        max-height: 80vh;
+        overflow-y: auto;
+    }
+
+    & .ant-dropdown-menu-submenu,
+    & .ant-dropdown-menu-item,
+    & .ant-dropdown-menu-item-group-list,
+    & .ant-dropdown-menu-item-group-title,
+    & .ant-dropdown-menu-submenu-title {
+        padding: 0px;
+        margin: 0px;
+    }
+
+    & .ant-dropdown-menu-root {
+        margin-top: 4px;
+    }
+}
+
+// Submenu popups render in a portal — strip the outer wrapper bg/shadow
+// and only keep styling on the inner ul.ant-dropdown-menu
+.ant-dropdown-menu-submenu-popup {
+    background: transparent !important;
+    box-shadow: none !important;
+
+    ul {
+        overflow-y: auto;
+    }
+
+    > .ant-dropdown-menu {
+        border-radius: 12px;
+        padding: 8px;
+    }
+}
+
+// Additional margins for submenu popup as it's computed wrong because of padding changes
+.datahub-reset-dropdown-menu-styles.ant-dropdown-menu-submenu-popup {
+    & .ant-dropdown-menu {
+        margin-left: 16px;
+        margin-right: 16px;
+    }
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hive,playwright_quality_assertion_list,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {},
+        "name": "playwright_quality_assertion_list",
+        "description": "Dataset for Quality assertion list tests",
+        "tags": []
+      }
+    }
+  }
+]

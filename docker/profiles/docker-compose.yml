@@ -1,0 +1,16 @@
+---
+name: datahub
+
+include:
+  # Contains storage layers: i.e. mysql, kafka, elasticsearch
+  - docker-compose.prerequisites.yml
+  # Actions pod
+  - docker-compose.actions.yml
+  # Frontend
+  - docker-compose.frontend.yml
+  # datahub-ai-service: MCP, served through the frontend at /mcp
+  - docker-compose.ai.yml
+  # Remaining components: i.e. gms, system-update, consumers
+  - docker-compose.gms.yml
+  # Optional: Ollama local embedding server (quickstart-ai / debug-ai profiles)
+  - docker-compose.ollama.yml

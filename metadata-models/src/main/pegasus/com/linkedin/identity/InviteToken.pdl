@@ -1,0 +1,33 @@
+namespace com.linkedin.identity
+
+import com.linkedin.common.Urn
+
+/**
+ * Aspect used to store invite tokens.
+ */
+@Aspect = {
+  "name": "inviteToken"
+}
+record InviteToken {
+  /**
+   * The encrypted invite token.
+   */
+  token: string
+
+  /**
+   * The role that this invite token may be associated with
+   */
+  @Searchable = {
+    "fieldName": "role",
+    "fieldType": "KEYWORD",
+    "hasValuesFieldName": "hasRole"
+  }
+  role: optional Urn
+
+  /**
+   * Time after which this invite token can no longer be redeemed, in epoch milliseconds.
+   * Absent on tokens created before invite tokens expired; those are honoured for a grace
+   * period counted from when they were created.
+   */
+  expiresAt: optional long
+}

@@ -1,0 +1,5 @@
+{
+    "resultText.failing": "Epäonnistunut",
+    "resultText.passing": "Läpäisty",
+    "summary.noTestsRun": "Yhtään testiä ei ole ajettu"
+}

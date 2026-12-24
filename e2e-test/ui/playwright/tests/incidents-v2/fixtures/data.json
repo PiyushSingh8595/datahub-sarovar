@@ -1,0 +1,234 @@
+[
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:kafka,incidents-sample-dataset-v2,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "browsePaths",
+    "aspect": {
+      "json": {
+        "paths": [
+          "/prod/kafka/SampleKafkaDataset"
+        ]
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:kafka,incidents-sample-dataset-v2,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {
+          "prop1": "fakeprop",
+          "prop2": "pikachu"
+        },
+        "tags": []
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:kafka,incidents-sample-dataset-v2,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "ownership",
+    "aspect": {
+      "json": {
+        "owners": [
+          {
+            "owner": "urn:li:corpuser:jdoe",
+            "type": "DATAOWNER"
+          },
+          {
+            "owner": "urn:li:corpuser:datahub",
+            "type": "DATAOWNER"
+          }
+        ],
+        "ownerTypes": {},
+        "lastModified": {
+          "time": 1581407189000,
+          "actor": "urn:li:corpuser:jdoe"
+        }
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:kafka,incidents-sample-dataset-v2,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "schemaMetadata",
+    "aspect": {
+      "json": {
+        "schemaName": "SampleKafkaSchema",
+        "platform": "urn:li:dataPlatform:kafka",
+        "version": 0,
+        "created": {
+          "time": 1581407189000,
+          "actor": "urn:li:corpuser:jdoe"
+        },
+        "lastModified": {
+          "time": 1581407189000,
+          "actor": "urn:li:corpuser:jdoe"
+        },
+        "hash": "",
+        "platformSchema": {
+          "com.linkedin.schema.KafkaSchema": {
+            "documentSchema": "{\"type\":\"record\",\"name\":\"SampleKafkaSchema\",\"namespace\":\"com.linkedin.dataset\",\"doc\":\"Sample Kafka dataset\",\"fields\":[{\"name\":\"field_foo\",\"type\":[\"string\"]},{\"name\":\"field_bar\",\"type\":[\"boolean\"]}]}"
+          }
+        },
+        "fields": [
+          {
+            "fieldPath": "[version=2.0].[type=boolean].field_foo_2",
+            "nullable": false,
+            "description": "Foo field description",
+            "type": {
+              "type": {
+                "com.linkedin.schema.BooleanType": {}
+              }
+            },
+            "nativeDataType": "varchar(100)",
+            "recursive": false,
+            "isPartOfKey": false
+          },
+          {
+            "fieldPath": "[version=2.0].[type=boolean].field_bar",
+            "nullable": false,
+            "description": "Bar field description",
+            "type": {
+              "type": {
+                "com.linkedin.schema.BooleanType": {}
+              }
+            },
+            "nativeDataType": "boolean",
+            "recursive": false,
+            "isPartOfKey": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "entityType": "incident",
+    "entityUrn": "urn:li:incident:pw-incidents-v2-test-title",
+    "changeType": "UPSERT",
+    "aspectName": "incidentInfo",
+    "aspect": {
+      "json": {
+        "type": "OPERATIONAL",
+        "title": "test title",
+        "description": "test description",
+        "entities": [
+          "urn:li:dataset:(urn:li:dataPlatform:kafka,incidents-sample-dataset-v2,PROD)"
+        ],
+        "status": {
+          "state": "ACTIVE",
+          "lastUpdated": {
+            "time": 0,
+            "actor": "urn:li:corpuser:admin"
+          }
+        },
+        "created": {
+          "time": 0,
+          "actor": "urn:li:corpuser:admin"
+        }
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:bigquery,cypress_project.jaffle_shop.customers,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "status",
+    "aspect": {
+      "json": {
+        "removed": false
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:bigquery,cypress_project.jaffle_shop.customers,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {},
+        "name": "customers",
+        "tags": []
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:bigquery,cypress_project.jaffle_shop.customers,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "ownership",
+    "aspect": {
+      "json": {
+        "owners": [
+          {
+            "owner": "urn:li:corpuser:datahub",
+            "type": "DATAOWNER"
+          }
+        ],
+        "ownerTypes": {},
+        "lastModified": {
+          "time": 1581407189000,
+          "actor": "urn:li:corpuser:datahub"
+        }
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:bigquery,cypress_project.jaffle_shop.customers,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "siblings",
+    "aspect": {
+      "json": {
+        "siblings": [
+          "urn:li:dataset:(urn:li:dataPlatform:dbt,cypress_project.jaffle_shop.customers,PROD)"
+        ],
+        "primary": true
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:dbt,cypress_project.jaffle_shop.customers,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "status",
+    "aspect": {
+      "json": {
+        "removed": false
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:dbt,cypress_project.jaffle_shop.customers,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {},
+        "name": "customers",
+        "tags": []
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:dbt,cypress_project.jaffle_shop.customers,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "siblings",
+    "aspect": {
+      "json": {
+        "siblings": [
+          "urn:li:dataset:(urn:li:dataPlatform:bigquery,cypress_project.jaffle_shop.customers,PROD)"
+        ],
+        "primary": false
+      }
+    }
+  }
+]

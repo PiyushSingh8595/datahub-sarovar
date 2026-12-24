@@ -1,0 +1,5 @@
+{
+    "resultText.failing": "Underkänd",
+    "resultText.passing": "Godkänd",
+    "summary.noTestsRun": "Inga tester har körts"
+}

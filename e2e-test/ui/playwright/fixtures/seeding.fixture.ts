@@ -1,0 +1,328 @@
+/**
+ * Seeding fixture — per-worker test data injection with state file caching.
+ *
+ * Mirrors the pattern established by loginFixture:
+ *
+ *   1. A suite opts in by setting the `featureName` option at describe level.
+ *   2. The fixture claims `.seeded/{featureName}.json` via withArtifactLock.
+ *   2a. State EXISTS  → data was already ingested this run; skip injection.
+ *   2b. Lock acquired → read `tests/{featureName}/fixtures/data.json`, POST
+ *       each MCP to the GMS REST API, wait for the search index to catch up,
+ *       then write the state file so other workers skip ingestion.
+ *   2c. Lock held by another worker → poll for the state file it is
+ *       producing instead of duplicating the ingestion (see withArtifactLock;
+ *       this is what makes seeding safe under workers_per_shard > 1).
+ *
+ * Worker-scoped means seeding is attempted AT MOST ONCE per worker process for
+ * a given feature name, regardless of how many tests request it; across
+ * workers sharing a filesystem, exactly one of them actually performs it.
+ *
+ * NOTE: This fixture is intentionally worker-scoped.  Worker-scoped fixtures
+ * cannot depend on test-scoped fixtures such as `logger`.  A dedicated logger
+ * instance is created directly via createLogger() using workerInfo.workerIndex.
+ *
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Usage in a spec file (set at describe level, never inside a test):
+ *
+ *   import { test, expect } from '../../fixtures/base-test';
+ *
+ *   test.use({ featureName: 'search' });
+ *   // ^ seeds from: tests/search/fixtures/data.json
+ *   // ^ state file: .seeded/search.json
+ *
+ *   test.describe('Search tests', () => {
+ *     test('should find results', async ({ page }) => {
+ *       // Data is guaranteed to be present before this test runs
+ *     });
+ *   });
+ * ─────────────────────────────────────────────────────────────────────────────
+ *
+ * Skip seeding (e.g. on a pre-seeded local stack):
+ *   PW_NO_SEED=1 npx playwright test
+ *
+ * Clear seeded-state flags to force re-ingestion:
+ *   rm -rf e2e-test/ui/playwright/.seeded
+ *
+ * Suites that create their own data at runtime (e.g. via apiMock or direct
+ * API calls) do NOT need to set featureName.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { test as base, request, type Browser } from '@playwright/test';
+import { dropExpiringGmsToken, readGmsToken, gmsTokenPath } from './login';
+import { apiLoginEnabled, writeApiGmsToken } from './api-login';
+import type { UserCredentials } from '../data/users';
+import { LoginPage } from '../pages/login.page';
+import { DATAHUB_GRAPHQL_PATH, gmsUrl } from '../utils/constants';
+import {
+  extractUrn,
+  normalizeMcp,
+  withArtifactLock,
+  writeJsonAtomic,
+  waitForSeededWritesToSettle,
+  type Mcp,
+} from '../helpers/seeder-utils';
+import { createLogger, type DataHubLogger } from '../utils/logger';
+
+// ── GMS token bootstrap ───────────────────────────────────────────────────────
+
+/**
+ * Creates and saves a GMS personal access token for `user` using a headless
+ * browser login. Called by the worker-scoped seeding fixture on first run,
+ * before any test-scoped fixture (e.g. loginFixture.context) has had a chance
+ * to create the token file.
+ */
+async function bootstrapGmsToken(browser: Browser, user: UserCredentials): Promise<string> {
+  const tokenFile = gmsTokenPath(user.username);
+  const baseURL = process.env.BASE_URL ?? 'http://localhost:9002';
+  if (apiLoginEnabled()) return writeApiGmsToken(request, baseURL, user, tokenFile);
+
+  const ctx = await browser.newContext({ baseURL });
+  const page = await ctx.newPage();
+  try {
+    const loginPage = new LoginPage(page);
+    await loginPage.navigateToLogin();
+    await loginPage.login(user.username, user.password);
+
+    const cookies = await ctx.cookies();
+    const actorCookie = cookies.find((c) => c.name === 'actor');
+    if (!actorCookie) throw new Error(`'actor' cookie not found after login for '${user.username}'`);
+
+    const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+    const apiCtx = await request.newContext({
+      baseURL,
+      extraHTTPHeaders: { Cookie: cookieHeader },
+    });
+    try {
+      const resp = await apiCtx.post(DATAHUB_GRAPHQL_PATH, {
+        data: {
+          query: `mutation createAccessToken($input: CreateAccessTokenInput!) {
+            createAccessToken(input: $input) { accessToken metadata { id } }
+          }`,
+          variables: {
+            input: {
+              type: 'PERSONAL',
+              actorUrn: actorCookie.value,
+              duration: 'ONE_DAY',
+              name: `Playwright Test Token — ${user.username}`,
+            },
+          },
+        },
+      });
+      if (!resp.ok()) throw new Error(`createAccessToken failed: ${resp.status()}`);
+      const body = (await resp.json()) as {
+        data?: { createAccessToken?: { accessToken?: string; metadata?: { id?: string } } };
+      };
+      const token = body.data?.createAccessToken?.accessToken;
+      const tokenId = body.data?.createAccessToken?.metadata?.id;
+      if (!token) throw new Error('Empty access token in response');
+      writeJsonAtomic(tokenFile, { token, tokenId, actorUrn: actorCookie.value });
+      return token;
+    } finally {
+      await apiCtx.dispose();
+    }
+  } finally {
+    await page.close();
+    await ctx.close();
+  }
+}
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+
+const SEEDED_DIR = path.join(__dirname, '../.seeded');
+const TESTS_DIR = path.join(__dirname, '../tests');
+
+/** Global shared data ingested before any feature-specific seeding. */
+const GLOBAL_DATA_FILE = path.join(__dirname, '../test-data/data.json');
+const GLOBAL_FEATURE_NAME = 'global-data';
+
+/** Shape written to the state file after a successful seed. */
+interface SeedState {
+  featureName: string;
+  seededAt: string;
+  entityCount: number;
+}
+
+type SeedingFixtureOptions = {
+  /**
+   * Feature name identifying the data to inject.
+   * Must match the directory under `tests/` that contains
+   * `fixtures/data.json` (e.g. `'search'`, `'business-attributes'`).
+   *
+   * Set to `null` (default) to skip seeding for the suite.
+   */
+  featureName: string | null;
+  /** Internal worker-scoped auto fixture — not consumed by tests. */
+  _seedFeatureData: void;
+  /**
+   * Worker-scoped user option declared here so the worker fixture can access
+   * it. The actual value is provided by loginFixture via mergeTests.
+   */
+  user: UserCredentials;
+};
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function stateFilePath(featureName: string): string {
+  return path.join(SEEDED_DIR, `${featureName}.json`);
+}
+
+function dataFilePath(featureName: string): string {
+  return path.join(TESTS_DIR, featureName, 'fixtures', 'data.json');
+}
+
+/**
+ * Ingest MCPs from a data file into the GMS. Throws, naming each failed URN, if any record is rejected.
+ */
+export async function ingestMcps(
+  featureName: string,
+  gmsToken: string,
+  gmsBaseUrl: string,
+  logger: DataHubLogger,
+  explicitDataFile?: string,
+): Promise<void> {
+  const dataFile = explicitDataFile ?? dataFilePath(featureName);
+  if (!fs.existsSync(dataFile)) {
+    throw new Error(`Seed data file not found: ${dataFile}\n` + `Expected: tests/${featureName}/fixtures/data.json`);
+  }
+
+  // Strip the legacy "pegasus2avro." namespace prefix from Avro-translated class names so
+  // that the GMS REST API accepts the snapshot format in current DataHub versions.
+  const raw = fs.readFileSync(dataFile, 'utf-8').replace(/com\.linkedin\.pegasus2avro\./g, 'com.linkedin.');
+  const mcps = JSON.parse(raw) as Mcp[];
+  const legacy = mcps.filter((m) => m.proposedSnapshot);
+  if (legacy.length > 0) {
+    throw new Error(
+      `${dataFile} has ${legacy.length} MCE (proposedSnapshot) entries. Fixtures are MCP-only; ` +
+        `convert with scripts/mce_to_mcp.py (see e2e-test/ui/playwright/README.md).`,
+    );
+  }
+  logger.info(`seeding '${featureName}'`, { entityCount: mcps.length });
+
+  const apiContext = await request.newContext({
+    baseURL: gmsBaseUrl,
+    extraHTTPHeaders: {
+      Authorization: `Bearer ${gmsToken}`,
+      'Content-Type': 'application/json',
+    },
+  });
+
+  try {
+    const failures: string[] = [];
+
+    for (const mcp of mcps) {
+      let urn: string;
+      try {
+        urn = extractUrn(mcp);
+      } catch {
+        const label = JSON.stringify(mcp).slice(0, 80);
+        failures.push(`${label}: could not extract URN`);
+        continue;
+      }
+
+      // Strip explicit nulls (RestLi rejects null for optional fields) and convert
+      // "aspect.json: {...}" shorthand to the required GenericAspect format.
+      const normalized = normalizeMcp(mcp);
+
+      // async=false: without it GMS falls back to ASYNC_INGEST_DEFAULT, and an async response is
+      // returned before validation, so a rejected record would not be seen here.
+      const response = await apiContext.post(`${gmsBaseUrl}/aspects?action=ingestProposal`, {
+        data: { proposal: normalized, async: 'false' },
+        failOnStatusCode: false,
+      });
+
+      if (!response.ok()) {
+        const body = await response.text();
+        failures.push(`${urn}: ${response.status()} ${body.slice(0, 200)}`);
+        logger.warn('entity ingest failed', { urn, status: response.status() });
+      } else {
+        logger.info('ingested', { urn });
+      }
+    }
+
+    if (failures.length > 0) {
+      throw new Error(`Seeding '${featureName}' had ${failures.length} failed entities:\n${failures.join('\n')}`);
+    }
+
+    // Wait for the search index to catch up BEFORE marking this seed complete.
+    // The state file's mere existence is the fixture's signal that data is safe
+    // to read; writing it any earlier let workers that reuse it proceed against
+    // not-yet-indexed data.
+    const settled = await waitForSeededWritesToSettle(apiContext, gmsBaseUrl);
+    logger.info('seeded writes settled', settled);
+
+    // Write state file so other workers (and next runs) skip re-seeding.
+    const state: SeedState = {
+      featureName,
+      seededAt: new Date().toISOString(),
+      entityCount: mcps.length,
+    };
+    writeJsonAtomic(stateFilePath(featureName), state);
+    logger.info('state saved', { featureName });
+  } finally {
+    await apiContext.dispose();
+  }
+}
+
+// ── Fixture ───────────────────────────────────────────────────────────────────
+
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export const seedingFixture = base.extend<{}, SeedingFixtureOptions>({
+  // ── Option: injectable feature name (worker-scoped) ───────────────────────
+  featureName: [null, { option: true, scope: 'worker' }],
+
+  // ── Worker-scoped auto fixture: seeds once per worker per feature ─────────
+  // Using an internal name with underscore prefix to mark it as infrastructure.
+  // Tests never destructure this — it runs automatically.
+  _seedFeatureData: [
+    async ({ featureName, user, browser }, use, workerInfo) => {
+      const logger = createLogger('', {
+        suite: 'seeding',
+        test: featureName ?? 'global',
+        worker: workerInfo.workerIndex,
+        retry: 0,
+      });
+
+      if (process.env.PW_NO_SEED === '1') {
+        logger.info('skipping all seeding (PW_NO_SEED=1)');
+        await use();
+        return;
+      }
+
+      // Each artifact below is guarded by withArtifactLock: exactly one worker
+      // produces it (ingest + wait for the search index) while any concurrent
+      // workers_per_shard > 1 siblings poll for it instead of duplicating the
+      // ingestion.
+      const tokenFile = gmsTokenPath(user.username);
+      dropExpiringGmsToken(user.username);
+      await withArtifactLock(tokenFile, () => bootstrapGmsToken(browser, user).then(() => undefined));
+      const gmsToken = readGmsToken(user.username);
+
+      // Always seed global shared data (test-data/data.json) once per run.
+      if (fs.existsSync(GLOBAL_DATA_FILE)) {
+        const globalStateFile = stateFilePath(GLOBAL_FEATURE_NAME);
+        await withArtifactLock(globalStateFile, () =>
+          ingestMcps(GLOBAL_FEATURE_NAME, gmsToken, gmsUrl(), logger, GLOBAL_DATA_FILE),
+        );
+        const state = JSON.parse(fs.readFileSync(globalStateFile, 'utf-8')) as SeedState;
+        logger.info('global data ready', { seededAt: state.seededAt, entityCount: state.entityCount });
+      }
+
+      if (!featureName) {
+        await use();
+        return;
+      }
+
+      const stateFile = stateFilePath(featureName);
+      await withArtifactLock(stateFile, () => ingestMcps(featureName, gmsToken, gmsUrl(), logger));
+      const state = JSON.parse(fs.readFileSync(stateFile, 'utf-8')) as SeedState;
+      logger.info('feature data ready', { featureName, seededAt: state.seededAt, entityCount: state.entityCount });
+
+      await use();
+    },
+    // Generous ceiling: worst case one worker produces token + global + feature,
+    // each with ingest + a settle wait (up to 120s) under withArtifactLock.
+    { auto: true, scope: 'worker', timeout: 300_000 },
+  ],
+});

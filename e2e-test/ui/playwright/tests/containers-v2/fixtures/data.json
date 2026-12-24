@@ -1,0 +1,244 @@
+[
+  {
+    "entityType": "container",
+    "entityUrn": "urn:li:container:containers_v2_test",
+    "changeType": "UPSERT",
+    "aspectName": "containerProperties",
+    "aspect": {
+      "json": {
+        "name": "Playwright Containers V2 Test",
+        "description": "Test container with 5 child datasets for Playwright containers-v2 tests"
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:postgres,containers_v2_table_1,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {},
+        "name": "containers_v2_table_1",
+        "description": "Test dataset 1 for container",
+        "tags": []
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:postgres,containers_v2_table_1,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "ownership",
+    "aspect": {
+      "json": {
+        "owners": [
+          {
+            "owner": "urn:li:corpuser:datahub",
+            "type": "DATAOWNER"
+          }
+        ],
+        "ownerTypes": {},
+        "lastModified": {
+          "time": 0,
+          "actor": "urn:li:corpuser:unknown"
+        }
+      }
+    }
+  },
+  {
+    "entityType": "DATASET",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:postgres,containers_v2_table_1,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "container",
+    "aspect": {
+      "json": {
+        "container": "urn:li:container:containers_v2_test"
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:postgres,containers_v2_table_2,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {},
+        "name": "containers_v2_table_2",
+        "description": "Test dataset 2 for container",
+        "tags": []
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:postgres,containers_v2_table_2,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "ownership",
+    "aspect": {
+      "json": {
+        "owners": [
+          {
+            "owner": "urn:li:corpuser:datahub",
+            "type": "DATAOWNER"
+          }
+        ],
+        "ownerTypes": {},
+        "lastModified": {
+          "time": 0,
+          "actor": "urn:li:corpuser:unknown"
+        }
+      }
+    }
+  },
+  {
+    "entityType": "DATASET",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:postgres,containers_v2_table_2,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "container",
+    "aspect": {
+      "json": {
+        "container": "urn:li:container:containers_v2_test"
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:postgres,containers_v2_table_3,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {},
+        "name": "containers_v2_table_3",
+        "description": "Test dataset 3 for container",
+        "tags": []
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:postgres,containers_v2_table_3,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "ownership",
+    "aspect": {
+      "json": {
+        "owners": [
+          {
+            "owner": "urn:li:corpuser:datahub",
+            "type": "DATAOWNER"
+          }
+        ],
+        "ownerTypes": {},
+        "lastModified": {
+          "time": 0,
+          "actor": "urn:li:corpuser:unknown"
+        }
+      }
+    }
+  },
+  {
+    "entityType": "DATASET",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:postgres,containers_v2_table_3,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "container",
+    "aspect": {
+      "json": {
+        "container": "urn:li:container:containers_v2_test"
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:postgres,containers_v2_table_4,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {},
+        "name": "containers_v2_table_4",
+        "description": "Test dataset 4 for container",
+        "tags": []
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:postgres,containers_v2_table_4,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "ownership",
+    "aspect": {
+      "json": {
+        "owners": [
+          {
+            "owner": "urn:li:corpuser:datahub",
+            "type": "DATAOWNER"
+          }
+        ],
+        "ownerTypes": {},
+        "lastModified": {
+          "time": 0,
+          "actor": "urn:li:corpuser:unknown"
+        }
+      }
+    }
+  },
+  {
+    "entityType": "DATASET",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:postgres,containers_v2_table_4,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "container",
+    "aspect": {
+      "json": {
+        "container": "urn:li:container:containers_v2_test"
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:postgres,containers_v2_table_5,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {},
+        "name": "containers_v2_table_5",
+        "description": "Test dataset 5 for container",
+        "tags": []
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:postgres,containers_v2_table_5,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "ownership",
+    "aspect": {
+      "json": {
+        "owners": [
+          {
+            "owner": "urn:li:corpuser:datahub",
+            "type": "DATAOWNER"
+          }
+        ],
+        "ownerTypes": {},
+        "lastModified": {
+          "time": 0,
+          "actor": "urn:li:corpuser:unknown"
+        }
+      }
+    }
+  },
+  {
+    "entityType": "DATASET",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:postgres,containers_v2_table_5,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "container",
+    "aspect": {
+      "json": {
+        "container": "urn:li:container:containers_v2_test"
+      }
+    }
+  }
+]

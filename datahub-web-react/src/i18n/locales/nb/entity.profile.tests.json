@@ -1,0 +1,5 @@
+{
+    "resultText.failing": "Feiler",
+    "resultText.passing": "Består",
+    "summary.noTestsRun": "Ingen tester har kjørt"
+}

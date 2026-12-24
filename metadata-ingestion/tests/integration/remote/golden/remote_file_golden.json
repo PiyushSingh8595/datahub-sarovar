@@ -1,0 +1,46 @@
+[
+{
+    "entityType": "corpuser",
+    "entityUrn": "urn:li:corpuser:harshal",
+    "changeType": "UPSERT",
+    "aspectName": "corpUserInfo",
+    "aspect": {
+        "json": {
+            "customProperties": {},
+            "active": true,
+            "displayName": "Harshal Sheth",
+            "email": "harshal@sheth.io",
+            "title": "Engineer",
+            "fullName": "Harshal Sheth",
+            "system": false
+        }
+    },
+    "systemMetadata": {
+        "lastObserved": 1629795600000,
+        "runId": "remote-2",
+        "lastRunId": "no-run-id-provided"
+    }
+},
+{
+    "entityType": "corpuser",
+    "entityUrn": "urn:li:corpuser:jane",
+    "changeType": "UPSERT",
+    "aspectName": "corpUserInfo",
+    "aspect": {
+        "json": {
+            "customProperties": {},
+            "active": true,
+            "displayName": "Jane Doe",
+            "email": "jane@example.com",
+            "title": "CEO",
+            "fullName": "Jane Doe",
+            "system": false
+        }
+    },
+    "systemMetadata": {
+        "lastObserved": 1629795600000,
+        "runId": "remote-2",
+        "lastRunId": "no-run-id-provided"
+    }
+}
+]

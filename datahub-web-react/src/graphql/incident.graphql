@@ -1,0 +1,241 @@
+# We cannot use entityPreview here because it will cause a circular dependency
+fragment incidentLinkedAssetPreview on Entity {
+    urn
+    type
+    ...entityDisplayNameFields
+    ... on HasName {
+        name
+    }
+    ... on HasPlatform {
+        platform {
+            ...platformFields
+        }
+    }
+    ... on HasDescription {
+        description
+    }
+    ... on HasDeprecation {
+        deprecation {
+            ...deprecationFields
+        }
+    }
+    ... on Dataset {
+        origin
+        env
+        uri
+        editableProperties {
+            name
+            description
+        }
+        platformNativeType
+        properties {
+            name
+            description
+            customProperties {
+                key
+                value
+            }
+        }
+    }
+    ... on Dashboard {
+        urn
+        type
+        tool
+        dashboardId
+        properties {
+            name
+            description
+            externalUrl
+            access
+            lastModified {
+                time
+            }
+        }
+    }
+    ... on Chart {
+        urn
+        type
+        tool
+        chartId
+        properties {
+            name
+            description
+            externalUrl
+            type
+            access
+            lastModified {
+                time
+            }
+        }
+    }
+    ... on DataFlow {
+        urn
+        type
+        orchestrator
+        flowId
+        cluster
+        properties {
+            name
+            description
+            project
+        }
+    }
+    ... on MLFeature {
+        featureNamespace
+    }
+    ... on MLFeatureTable {
+        urn
+        type
+        featureTableProperties {
+            description
+            mlFeatures {
+                urn
+            }
+            mlPrimaryKeys {
+                urn
+            }
+        }
+    }
+    ... on MLModel {
+        origin
+        env
+    }
+    ... on MLModelGroup {
+        origin
+        env
+    }
+    ... on DataPlatform {
+        ...nonConflictingPlatformFields
+    }
+}
+
+fragment incidentFields on Incident {
+    incidentType
+    customType
+    title
+    description
+    startedAt
+    incidentStatus {
+        state
+        stage
+        message
+        lastUpdated {
+            time
+            actor
+        }
+    }
+    source {
+        type
+        source {
+            ...assertionDetails
+        }
+    }
+    created {
+        time
+        actor
+    }
+    tags {
+        ...globalTagsFields
+    }
+    priority
+    assignees {
+        ... on CorpUser {
+            urn
+            type
+            username
+            status
+            properties {
+                displayName
+            }
+        }
+        ... on CorpGroup {
+            urn
+            type
+            name
+            properties {
+                displayName
+            }
+            info {
+                displayName
+            }
+        }
+    }
+    entity {
+        ...incidentLinkedAssetPreview
+    }
+    linkedAssets: relationships(
+        input: { types: ["IncidentOn"], direction: OUTGOING, start: 0, count: 1000, includeSoftDelete: false }
+    ) {
+        relationships {
+            entity {
+                ...incidentLinkedAssetPreview
+            }
+        }
+    }
+}
+
+fragment incidentResultFields on EntityIncidentsResult {
+    start
+    count
+    total
+    incidents {
+        urn
+        type
+        ...incidentFields
+        # for backward compatibility
+        status {
+            state
+            stage
+            message
+            lastUpdated {
+                time
+                actor
+            }
+        }
+    }
+}
+
+fragment datasetSiblingIncidents on Dataset {
+    siblings {
+        isPrimary
+    }
+    siblingsSearch(input: { query: "*", count: 5 }) @skip(if: $skipSiblingsSearch) {
+        count
+        total
+        searchResults {
+            entity {
+                urn
+                type
+                ... on Dataset {
+                    incidents(start: $start, count: $count, state: $state) {
+                        ...incidentResultFields
+                    }
+                }
+            }
+        }
+    }
+}
+
+query getEntityIncidents(
+    $urn: String!
+    $start: Int!
+    $count: Int!
+    $state: IncidentState
+    $skipSiblingsSearch: Boolean = false
+) {
+    entity(urn: $urn) {
+        ... on HasIncidents {
+            incidents(start: $start, count: $count, state: $state) {
+                ...incidentResultFields
+            }
+        }
+        ... on HasPrivileges {
+            privileges {
+                canEditIncidents
+            }
+        }
+        ... on Dataset {
+            ...datasetSiblingIncidents
+        }
+    }
+}

@@ -1,0 +1,131 @@
+name: Dagster Plugin
+on:
+  push:
+    branches:
+      - master
+      - releases/**
+    paths:
+      - ".github/workflows/dagster-plugin.yml"
+      - "metadata-ingestion-modules/dagster-plugin/**"
+      - "metadata-ingestion/setup.py"
+      - "metadata-ingestion/pyproject.toml"
+      - "metadata-ingestion/constraints.txt"
+      - "metadata-ingestion/build.gradle"
+      - "metadata-ingestion/src/datahub/api/**"
+      - "metadata-ingestion/src/datahub/configuration/**"
+      - "metadata-ingestion/src/datahub/emitter/**"
+      - "metadata-ingestion/src/datahub/ingestion/api/**"
+      - "metadata-ingestion/src/datahub/ingestion/graph/**"
+      - "metadata-ingestion/src/datahub/ingestion/source/sql/sqlalchemy_uri_mapper.py"
+      - "metadata-ingestion/src/datahub/metadata/**"
+      - "metadata-ingestion/src/datahub/specific/**"
+      - "metadata-ingestion/src/datahub/sql_parsing/**"
+      - "metadata-ingestion/src/datahub/testing/**"
+      - "metadata-ingestion/src/datahub/utilities/**"
+      - "metadata-models/**"
+  pull_request:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/dagster-plugin.yml"
+      - "metadata-ingestion-modules/dagster-plugin/**"
+      - "metadata-ingestion/setup.py"
+      - "metadata-ingestion/pyproject.toml"
+      - "metadata-ingestion/constraints.txt"
+      - "metadata-ingestion/build.gradle"
+      - "metadata-ingestion/src/datahub/api/**"
+      - "metadata-ingestion/src/datahub/configuration/**"
+      - "metadata-ingestion/src/datahub/emitter/**"
+      - "metadata-ingestion/src/datahub/ingestion/api/**"
+      - "metadata-ingestion/src/datahub/ingestion/graph/**"
+      - "metadata-ingestion/src/datahub/ingestion/source/sql/sqlalchemy_uri_mapper.py"
+      - "metadata-ingestion/src/datahub/metadata/**"
+      - "metadata-ingestion/src/datahub/specific/**"
+      - "metadata-ingestion/src/datahub/sql_parsing/**"
+      - "metadata-ingestion/src/datahub/testing/**"
+      - "metadata-ingestion/src/datahub/utilities/**"
+      - "metadata-models/**"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  DEPOT_PROJECT_ID: "${{ vars.DEPOT_PROJECT_ID }}"
+
+jobs:
+  dagster-plugin:
+    runs-on: ${{ vars.DEPOT_PROJECT_ID != '' && 'depot-ubuntu-24.04' || 'ubuntu-24.04' }}
+    env:
+      DATAHUB_TELEMETRY_ENABLED: false
+    strategy:
+      matrix:
+        python-version: ["3.11"]
+        include:
+          - python-version: "3.11"
+            extraPythonRequirement: "dagster>=1.3.3"
+      fail-fast: false
+    steps:
+      - uses: acryldata/sane-checkout-action@186e92cc5948a9c3e1cc7a96eaff9f776f3fc8e3 # v7
+      - name: Set up toolchain
+        uses: ./.github/actions/setup-toolchain
+        with:
+          python-version: ${{ matrix.python-version }}
+      # Restore-only: ci-cache-warmup.yml warm-metadata-ingestion-uv-cache writes this
+      # key on both cache backends from every default-branch push. The plugin venv
+      # installs '-e ../../metadata-ingestion[...]', so the shared metadata-ingestion
+      # entry covers most of the install.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/uv
+          key: ${{ runner.os }}-uv-${{ hashFiles('metadata-ingestion/setup.py', 'metadata-ingestion/pyproject.toml', 'metadata-ingestion/uv.lock', 'metadata-ingestion/constraints.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-uv-
+      - name: Configure fast APT mirror
+        if: ${{ vars.CI_USE_FAST_API_MIRROR == 'true' }}
+        uses: ./.github/actions/configure-fast-apt-mirror
+      - name: Install dependencies
+        run: ./metadata-ingestion/scripts/install_deps.sh
+      - name: Install dagster package and test  (extras ${{ matrix.extraPythonRequirement }})
+        run: ./gradlew -Pextra_pip_requirements='${{ matrix.extraPythonRequirement }}' :metadata-ingestion-modules:dagster-plugin:testFull
+      - name: pip freeze show list installed
+        if: always()
+        run: source metadata-ingestion-modules/dagster-plugin/venv/bin/activate && uv pip freeze
+      - name: Report test results
+        if: (!cancelled())
+        uses: ./.github/actions/report-test-results
+        with:
+          artifact-name: ingestion-dagster-test-results-${{ strategy.job-index }}
+          test-results-paths: "metadata-ingestion/dagster-plugin/test-results/**"
+          junit-file-globs: "metadata-ingestion/dagster-plugin/test-results/*.xml"
+      - name: Upload coverage to Codecov with ingestion flag
+        if: always()
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          directory: ./build/coverage-reports/metadata-ingestion-modules/dagster-plugin/
+          fail_ci_if_error: false
+          flags: ingestion-dagster-plugin
+          name: pytest-dagster-${{ strategy.job-index }}
+          verbose: true
+          override_branch: ${{ github.head_ref || github.ref_name }}
+      - name: Upload test results to Codecov
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          report_type: test_results
+          override_branch: ${{ github.head_ref || github.ref_name }}
+
+  event-file:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Event File
+          path: ${{ github.event_path }}

@@ -1,0 +1,5 @@
+{
+    "resultText.failing": "Échoué",
+    "resultText.passing": "Réussi",
+    "summary.noTestsRun": "Aucun test n'a été exécuté"
+}

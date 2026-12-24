@@ -1,0 +1,18 @@
+## Overview
+
+Metabase is a business intelligence and analytics platform. Learn more in the [official Metabase documentation](https://www.metabase.com/).
+
+The DataHub integration for Metabase covers BI entities such as dashboards, charts, datasets, and related ownership context. It also captures table-level lineage and stateful deletion detection.
+
+## Concept Mapping
+
+| Source Concept | DataHub Concept                                                                                                                             | Notes                                                                                                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"Metabase"`   | [Data Platform](../../metamodel/entities/dataPlatform.md) (subtype: —)                                                                      |                                                                                                                                                                              |
+| Dashboard      | [Dashboard](../../metamodel/entities/dashboard.md) (subtype: —)                                                                             |                                                                                                                                                                              |
+| Card/Question  | [Chart](../../metamodel/entities/chart.md) (subtype: —)                                                                                     |                                                                                                                                                                              |
+| Model          | [Dataset](../../metamodel/entities/dataset.md) (subtypes: `Metabase Model`, `View`)                                                         | `View` is added only for transforming (non-passthrough) models. Only with `extract_models` (default `false`); otherwise models are emitted as Charts                         |
+| Collection     | [Tag](../../metamodel/entities/tag.md) (subtype: —) and [Container](../../metamodel/entities/container.md) (subtype: `Metabase Collection`) | Nested collections keep parent containers. Tags with `extract_collections_as_tags` (default `true`)                                                                          |
+| Database Table | [Dataset](../../metamodel/entities/dataset.md) (subtype: —)                                                                                 | From connected database; referenced as Chart inputs and Model upstreams only, not emitted by this source                                                                     |
+| User           | [Corp User](../../metamodel/entities/corpuser.md) (subtype: —)                                                                              | Ownership information                                                                                                                                                        |
+| Model lineage  | Table- and column-level lineage                                                                                                             | Model Datasets (with `extract_models`, default off) get upstream lineage to database tables, with column-level lineage where resolvable; Charts list source tables as inputs |

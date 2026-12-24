@@ -1,0 +1,34 @@
+apply plugin: 'com.github.node-gradle.node'
+
+node {
+  download = !rootProject.ext.useSystemNode
+
+  version = rootProject.ext.nodeVersion
+  yarnVersion = rootProject.ext.yarnVersion
+  distBaseUrl = gradle.ext['datahub.dependencies.node.distBaseUrl']
+
+  workDir = file("${project.projectDir}/.gradle/nodejs")
+  yarnWorkDir = file("${project.projectDir}/.gradle/yarn")
+  nodeProjectDir = file("${project.projectDir}")
+}
+
+task yarnInstall(type: YarnTask) {
+  // Shares the yarn cache with the other yarn installs (see yarnInstallLock in the root build.gradle).
+  usesService(rootProject.ext.yarnInstallLock)
+  args = ['install', '--network-timeout', '300000']
+}
+
+task lintFix(type: YarnTask, dependsOn: yarnInstall) {
+  args = ['run', 'lint:fix']
+}
+
+task prettierWrite(type: YarnTask, dependsOn: yarnInstall) {
+  args = ['run', 'format']
+}
+
+clean {
+  delete 'node_modules'
+  delete 'playwright-report'
+  delete 'test-results'
+  delete '.gradle'
+}

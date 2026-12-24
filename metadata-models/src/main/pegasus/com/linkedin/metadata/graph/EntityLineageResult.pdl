@@ -1,0 +1,42 @@
+namespace com.linkedin.metadata.graph
+
+/**
+ * A list of lineage information associated with a source Entity
+ */
+record EntityLineageResult {
+  /**
+   * Start offset of the result set
+   */
+  start: int
+
+  /**
+   * Number of results in the returned result set
+   */
+  count: int
+
+  /**
+   * Total number of results in the result set
+   */
+  total: int
+
+  /**
+   * The number of results that were filtered out of the page (soft-deleted or non-existent)
+   */
+  filtered: optional int = 0
+
+  /**
+   * Indicates whether the results are partial: the walk reached the maxRelations limit, or part of
+   * the graph could not be read in time
+   */
+  partial: optional boolean
+
+  /**
+   * Why the results are partial. Absent when the results are complete or the reason is unknown.
+   */
+  partialReason: optional LineagePartialReason
+
+  /**
+   * Relationships in the result set
+   */
+  relationships: array[LineageRelationship]
+}

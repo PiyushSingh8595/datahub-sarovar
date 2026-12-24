@@ -1,0 +1,425 @@
+#import "./preview.graphql"
+#import "./fragments.graphql"
+
+query getDocument($urn: String!, $includeParentDocuments: Boolean = false) {
+    document(urn: $urn) {
+        urn
+        type
+        subType
+        platform {
+            ...platformFields
+        }
+        dataPlatformInstance {
+            ...dataPlatformInstanceFields
+        }
+        settings {
+            showInGlobalContext
+        }
+        okfProperties {
+            ...documentOkfPropertiesFields
+        }
+        info {
+            title
+            source {
+                sourceType
+                externalUrl
+                externalId
+            }
+            status {
+                state
+            }
+            contents {
+                text
+            }
+            created {
+                time
+                actor {
+                    urn
+                    type
+                    ...entityDisplayNameFields
+                    editableProperties {
+                        pictureLink
+                    }
+                }
+            }
+            lastModified {
+                time
+                actor {
+                    urn
+                    type
+                    ...entityDisplayNameFields
+                    editableProperties {
+                        pictureLink
+                    }
+                }
+            }
+            relatedAssets {
+                asset {
+                    ...entityPreview
+                }
+            }
+            relatedDocuments {
+                document {
+                    ...documentPreviewFields
+                }
+            }
+            parentDocument {
+                document {
+                    ...documentPreviewFields
+                }
+            }
+            customProperties {
+                key
+                value
+            }
+        }
+        documentation {
+            ...documentationFields
+        }
+        ownership {
+            ...ownershipFields
+        }
+        tags {
+            ...globalTagsFields
+        }
+        globalTags {
+            ...globalTagsFields
+        }
+        glossaryTerms {
+            ...glossaryTerms
+        }
+        institutionalMemory {
+            ...institutionalMemoryFields
+        }
+        domain {
+            ...entityDomain
+        }
+        ...entityDataProduct
+        structuredProperties {
+            properties {
+                ...structuredPropertiesFields
+            }
+        }
+        privileges {
+            ...entityPrivileges
+        }
+        lastIngested
+        exists
+        parentDocuments @include(if: $includeParentDocuments) {
+            count
+            documents {
+                urn
+                type
+                info {
+                    title
+                }
+            }
+        }
+    }
+}
+
+fragment documentOkfPropertiesFields on OkfProperties {
+    conceptId
+    description
+    status
+    staleAfter
+    generated {
+        at
+    }
+    verified {
+        by
+        at
+    }
+    frontmatter
+    raw
+    bundle {
+        location
+        rootPath
+        okfVersion
+    }
+    revision {
+        ref
+        commit
+    }
+}
+
+fragment documentPreviewFields on Document {
+    urn
+    type
+    subType
+    info {
+        title
+        created {
+            time
+            actor {
+                urn
+                type
+                ...entityDisplayNameFields
+                editableProperties {
+                    pictureLink
+                }
+            }
+        }
+        lastModified {
+            time
+            actor {
+                urn
+                type
+                ...entityDisplayNameFields
+                editableProperties {
+                    pictureLink
+                }
+            }
+        }
+        parentDocument {
+            document {
+                urn
+            }
+        }
+    }
+}
+
+fragment documentSidebarFields on Document {
+    urn
+    type
+    subType
+    platform {
+        ...platformFields
+    }
+    info {
+        title
+        status {
+            state
+        }
+        source {
+            sourceType
+        }
+        created {
+            time
+            actor {
+                urn
+                type
+                ...entityDisplayNameFields
+                editableProperties {
+                    pictureLink
+                }
+            }
+        }
+        lastModified {
+            time
+            actor {
+                urn
+                type
+                ...entityDisplayNameFields
+                editableProperties {
+                    pictureLink
+                }
+            }
+        }
+        parentDocument {
+            document {
+                urn
+                info {
+                    title
+                }
+            }
+        }
+    }
+}
+
+query searchDocuments($input: SearchDocumentsInput!, $includeParentDocuments: Boolean = false) {
+    searchDocuments(input: $input) {
+        start
+        count
+        total
+        documents {
+            ...documentSidebarFields
+            parentDocuments @include(if: $includeParentDocuments) {
+                count
+                documents {
+                    urn
+                    type
+                    info {
+                        title
+                    }
+                }
+            }
+        }
+        facets {
+            ...facetFields
+        }
+    }
+}
+
+mutation createDocument($input: CreateDocumentInput!) {
+    createDocument(input: $input)
+}
+
+mutation updateDocumentContents($input: UpdateDocumentContentsInput!) {
+    updateDocumentContents(input: $input)
+}
+
+mutation updateDocumentStatus($input: UpdateDocumentStatusInput!) {
+    updateDocumentStatus(input: $input)
+}
+
+mutation updateDocumentSubType($input: UpdateDocumentSubTypeInput!) {
+    updateDocumentSubType(input: $input)
+}
+
+mutation updateDocumentRelatedEntities($input: UpdateDocumentRelatedEntitiesInput!) {
+    updateDocumentRelatedEntities(input: $input)
+}
+
+mutation moveDocument($input: MoveDocumentInput!) {
+    moveDocument(input: $input)
+}
+
+mutation deleteDocument($urn: String!) {
+    deleteDocument(urn: $urn)
+}
+
+mutation updateDocumentSettings($input: UpdateDocumentSettingsInput!) {
+    updateDocumentSettings(input: $input)
+}
+
+query getDocumentChangeHistory($urn: String!, $startTimeMillis: Long, $endTimeMillis: Long, $limit: Int) {
+    document(urn: $urn) {
+        urn
+        changeHistory(startTimeMillis: $startTimeMillis, endTimeMillis: $endTimeMillis, limit: $limit) {
+            changeType
+            description
+            actor {
+                urn
+                type
+                info {
+                    displayName
+                    firstName
+                    lastName
+                }
+                editableProperties {
+                    pictureLink
+                }
+            }
+            timestamp
+            details {
+                key
+                value
+            }
+        }
+    }
+}
+
+fragment relatedDocumentsFields on RelatedDocumentsResult {
+    start
+    count
+    total
+    documents {
+        urn
+        type
+        platform {
+            ...platformFields
+        }
+        info {
+            title
+            status {
+                state
+            }
+            source {
+                sourceType
+            }
+            # URN-only related lists — used by the entity's Resources section to
+            # "unlink" this document via the full-list-replace updateDocumentRelatedEntities
+            # mutation. Kept URN-only to avoid pulling the full entityPreview per row.
+            relatedAssets {
+                asset {
+                    urn
+                }
+            }
+            relatedDocuments {
+                document {
+                    urn
+                }
+            }
+            lastModified {
+                time
+                actor {
+                    urn
+                    type
+                    ...entityDisplayNameFields
+                    editableProperties {
+                        pictureLink
+                    }
+                }
+            }
+        }
+    }
+}
+
+query getRelatedDocuments($urn: String!, $input: RelatedDocumentsInput!) {
+    entity(urn: $urn) {
+        urn
+        type
+        ... on HasRelatedDocuments {
+            relatedDocuments(input: $input) {
+                ...relatedDocumentsFields
+            }
+        }
+    }
+}
+
+mutation importDocumentsFromFiles($input: ImportDocumentsFromFilesInput!) {
+    importDocumentsFromFiles(input: $input) {
+        createdCount
+        updatedCount
+        failedCount
+        errors
+        documentUrns
+    }
+}
+
+# Finds the documents an OKF card's field values refer to, by the declared `id:` or the concept path. Ids are only
+# unique within a bundle, so matches are limited to the referring document's bundle (location and root path).
+query getOkfReferencedDocuments($ids: [String!]!, $bundleLocation: String!, $bundleRootPath: String!, $count: Int!) {
+    searchAcrossEntities(
+        input: {
+            types: [DOCUMENT]
+            query: "*"
+            start: 0
+            count: $count
+            orFilters: [
+                {
+                    and: [
+                        { field: "okfDeclaredId", values: $ids }
+                        { field: "okfBundleLocation", values: [$bundleLocation] }
+                        { field: "okfBundleRootPath", values: [$bundleRootPath] }
+                    ]
+                }
+                {
+                    and: [
+                        { field: "okfConceptId", values: $ids }
+                        { field: "okfBundleLocation", values: [$bundleLocation] }
+                        { field: "okfBundleRootPath", values: [$bundleRootPath] }
+                    ]
+                }
+            ]
+        }
+    ) {
+        searchResults {
+            entity {
+                urn
+                type
+                ... on Document {
+                    okfProperties {
+                        conceptId
+                        declaredId
+                        bundle {
+                            location
+                            rootPath
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

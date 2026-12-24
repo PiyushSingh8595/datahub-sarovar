@@ -1,0 +1,310 @@
+[
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropAddDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {},
+        "description": "Dataset used in Playwright structured properties add test",
+        "tags": []
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropAddDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "browsePaths",
+    "aspect": {
+      "json": {
+        "paths": [
+          "/prod/hdfs/PlaywrightStructuredPropAddDataset"
+        ]
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropRemoveDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {},
+        "description": "Dataset used in Playwright structured properties remove test",
+        "tags": []
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropRemoveDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "browsePaths",
+    "aspect": {
+      "json": {
+        "paths": [
+          "/prod/hdfs/PlaywrightStructuredPropRemoveDataset"
+        ]
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropEditDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {},
+        "description": "Dataset used in Playwright structured properties edit test",
+        "tags": []
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropEditDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "browsePaths",
+    "aspect": {
+      "json": {
+        "paths": [
+          "/prod/hdfs/PlaywrightStructuredPropEditDataset"
+        ]
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropHiddenDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {},
+        "description": "Dataset used in Playwright structured properties hidden property test",
+        "tags": []
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropHiddenDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "browsePaths",
+    "aspect": {
+      "json": {
+        "paths": [
+          "/prod/hdfs/PlaywrightStructuredPropHiddenDataset"
+        ]
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropSchemaFieldAddDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {},
+        "description": "Dataset used in Playwright structured properties schema field add test",
+        "tags": []
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropSchemaFieldAddDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "browsePaths",
+    "aspect": {
+      "json": {
+        "paths": [
+          "/prod/hdfs/PlaywrightStructuredPropSchemaFieldAddDataset"
+        ]
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropSchemaFieldAddDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "schemaMetadata",
+    "aspect": {
+      "json": {
+        "schemaName": "PlaywrightStructuredPropSchemaFieldAddSchema",
+        "platform": "urn:li:dataPlatform:hdfs",
+        "version": 0,
+        "created": {
+          "time": 1581407189000,
+          "actor": "urn:li:corpuser:datahub"
+        },
+        "lastModified": {
+          "time": 1581407189000,
+          "actor": "urn:li:corpuser:datahub"
+        },
+        "hash": "",
+        "platformSchema": {
+          "com.linkedin.schema.KafkaSchema": {
+            "documentSchema": "{\"type\":\"record\",\"name\":\"PlaywrightStructuredPropSchemaFieldAddSchema\",\"fields\":[{\"name\":\"schemaFieldAddField\",\"type\":[\"string\"]}]}"
+          }
+        },
+        "fields": [
+          {
+            "fieldPath": "schemaFieldAddField",
+            "nullable": false,
+            "description": "Test field for schema field add structured property test",
+            "type": {
+              "type": {
+                "com.linkedin.schema.StringType": {}
+              }
+            },
+            "nativeDataType": "string",
+            "recursive": false,
+            "isPartOfKey": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropSchemaFieldUpdateDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {},
+        "description": "Dataset used in Playwright structured properties schema field update test",
+        "tags": []
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropSchemaFieldUpdateDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "browsePaths",
+    "aspect": {
+      "json": {
+        "paths": [
+          "/prod/hdfs/PlaywrightStructuredPropSchemaFieldUpdateDataset"
+        ]
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropSchemaFieldUpdateDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "schemaMetadata",
+    "aspect": {
+      "json": {
+        "schemaName": "PlaywrightStructuredPropSchemaFieldUpdateSchema",
+        "platform": "urn:li:dataPlatform:hdfs",
+        "version": 0,
+        "created": {
+          "time": 1581407189000,
+          "actor": "urn:li:corpuser:datahub"
+        },
+        "lastModified": {
+          "time": 1581407189000,
+          "actor": "urn:li:corpuser:datahub"
+        },
+        "hash": "",
+        "platformSchema": {
+          "com.linkedin.schema.KafkaSchema": {
+            "documentSchema": "{\"type\":\"record\",\"name\":\"PlaywrightStructuredPropSchemaFieldUpdateSchema\",\"fields\":[{\"name\":\"schemaFieldUpdateField\",\"type\":[\"string\"]}]}"
+          }
+        },
+        "fields": [
+          {
+            "fieldPath": "schemaFieldUpdateField",
+            "nullable": false,
+            "description": "Test field for schema field update structured property test",
+            "type": {
+              "type": {
+                "com.linkedin.schema.StringType": {}
+              }
+            },
+            "nativeDataType": "string",
+            "recursive": false,
+            "isPartOfKey": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropSchemaFieldRemoveDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "datasetProperties",
+    "aspect": {
+      "json": {
+        "customProperties": {},
+        "description": "Dataset used in Playwright structured properties schema field remove test",
+        "tags": []
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropSchemaFieldRemoveDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "browsePaths",
+    "aspect": {
+      "json": {
+        "paths": [
+          "/prod/hdfs/PlaywrightStructuredPropSchemaFieldRemoveDataset"
+        ]
+      }
+    }
+  },
+  {
+    "entityType": "dataset",
+    "entityUrn": "urn:li:dataset:(urn:li:dataPlatform:hdfs,PlaywrightStructuredPropSchemaFieldRemoveDataset,PROD)",
+    "changeType": "UPSERT",
+    "aspectName": "schemaMetadata",
+    "aspect": {
+      "json": {
+        "schemaName": "PlaywrightStructuredPropSchemaFieldRemoveSchema",
+        "platform": "urn:li:dataPlatform:hdfs",
+        "version": 0,
+        "created": {
+          "time": 1581407189000,
+          "actor": "urn:li:corpuser:datahub"
+        },
+        "lastModified": {
+          "time": 1581407189000,
+          "actor": "urn:li:corpuser:datahub"
+        },
+        "hash": "",
+        "platformSchema": {
+          "com.linkedin.schema.KafkaSchema": {
+            "documentSchema": "{\"type\":\"record\",\"name\":\"PlaywrightStructuredPropSchemaFieldRemoveSchema\",\"fields\":[{\"name\":\"schemaFieldRemoveField\",\"type\":[\"string\"]}]}"
+          }
+        },
+        "fields": [
+          {
+            "fieldPath": "schemaFieldRemoveField",
+            "nullable": false,
+            "description": "Test field for schema field remove structured property test",
+            "type": {
+              "type": {
+                "com.linkedin.schema.StringType": {}
+              }
+            },
+            "nativeDataType": "string",
+            "recursive": false,
+            "isPartOfKey": false
+          }
+        ]
+      }
+    }
+  }
+]

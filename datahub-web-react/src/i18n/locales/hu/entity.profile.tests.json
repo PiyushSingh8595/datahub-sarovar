@@ -1,0 +1,5 @@
+{
+    "resultText.failing": "Sikertelen",
+    "resultText.passing": "Sikeres",
+    "summary.noTestsRun": "Nem futott le teszt"
+}
